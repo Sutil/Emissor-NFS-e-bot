@@ -1,0 +1,10 @@
+node_modules/
+.env
+saida/
+
+# Nunca versionar segredos / dados fiscais
+*.pfx
+*.p12
+emitente.json
+notas/*.json
+!notas/exemplo.json

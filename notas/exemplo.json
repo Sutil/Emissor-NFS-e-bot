@@ -1,0 +1,52 @@
+{
+  "_comentario": "Nota de exemplo. Copie para notas/minha-nota.json e ajuste. Campos monetários em reais (ponto decimal). Códigos de município = IBGE (7 dígitos).",
+
+  "serie": 1,
+  "numero": 1,
+  "competencia": "2026-07-01",
+
+  "prestador": {
+    "cnpj": "00000000000000",
+    "inscricaoMunicipal": "12345",
+    "nome": "Minha Empresa LTDA",
+    "email": "contato@minhaempresa.com.br",
+    "telefone": "1130000000",
+    "optanteSimplesNacional": 1,
+    "regimeEspecialTributacao": 0,
+    "endereco": {
+      "codMunicipio": "3550308",
+      "cep": "01001000",
+      "logradouro": "Praca da Se",
+      "numero": "100",
+      "bairro": "Se"
+    }
+  },
+
+  "tomador": {
+    "cnpj": "11111111111111",
+    "nome": "Cliente Exemplo LTDA",
+    "email": "cliente@exemplo.com.br",
+    "endereco": {
+      "codMunicipio": "3550308",
+      "cep": "04538132",
+      "logradouro": "Avenida Brigadeiro Faria Lima",
+      "numero": "2000",
+      "bairro": "Itaim Bibi"
+    }
+  },
+
+  "servico": {
+    "codMunicipioPrestacao": "3550308",
+    "codTributacaoNacional": "010101",
+    "descricao": "Desenvolvimento de software sob encomenda.",
+    "codNBS": ""
+  },
+
+  "valores": {
+    "valorServico": 1000.0,
+    "aliquotaISSQN": 2.0,
+    "issRetido": false,
+    "tributacaoISSQN": 1,
+    "indicadorTotalTributos": 0
+  }
+}

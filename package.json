@@ -1,0 +1,23 @@
+{
+  "name": "emissor-nfse-e-bot",
+  "version": "0.1.0",
+  "description": "Emissor de NFS-e (Padrão Nacional) via API oficial: gera a DPS em XML, assina com certificado digital ICP-Brasil e envia pela API REST do Sefin Nacional.",
+  "type": "module",
+  "main": "src/emitir.js",
+  "bin": {
+    "emitir-nfse": "src/emitir.js"
+  },
+  "scripts": {
+    "emitir": "node src/emitir.js",
+    "consultar": "node src/consultar.js",
+    "gerar-xml": "node src/emitir.js --dry-run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "node-forge": "^1.3.1",
+    "xml-crypto": "^6.0.0"
+  }
+}
