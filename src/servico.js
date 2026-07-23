@@ -1,17 +1,30 @@
-function montarServico({ config, cliente, valor }) {
+const MESES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+function montarDescricao(template, data = new Date()) {
+  return template
+    .replace('{MES}', MESES[data.getMonth()])
+    .replace('{ANO}', String(data.getFullYear()));
+}
+
+function montarServico({ config, cliente, valor, data }) {
   if (typeof valor !== 'number' || !Number.isFinite(valor) || valor <= 0) {
     throw new Error(`Valor inválido: "${valor}". Informe um número maior que zero.`);
   }
-  const aliquota = cliente.tipo === 'internacional'
-    ? config.aliquotaInternacional
-    : config.aliquotaNacional;
+
+  // Para clientes nacionais a aliquota do ISSQN e calculada automaticamente
+  // pelo proprio site a partir do codigo de tributacao - so sabemos o valor
+  // real depois de preencher o formulario (ver wizard.js). Para internacional
+  // usamos o valor fixo configurado.
+  const aliquota = cliente.tipo === 'internacional' ? config.aliquotaInternacional : null;
 
   return {
-    codigo: config.servicoCodigo,
-    descricao: config.servicoDescricao,
+    descricao: montarDescricao(config.servicoDescricao, data),
     valor,
     aliquota,
   };
 }
 
-module.exports = { montarServico };
+module.exports = { montarServico, montarDescricao };

@@ -1,13 +1,8 @@
 {
   "acme": {
-    "cpfCnpj": "00000000000191",
+    "cpfCnpj": "00.000.000/0001-91",
     "nome": "Acme Ltda",
-    "tipo": "nacional",
-    "endereco": {
-      "cep": "70040010",
-      "numero": "1",
-      "complemento": ""
-    }
+    "tipo": "nacional"
   },
   "acme-intl": {
     "cpfCnpj": "N/A",

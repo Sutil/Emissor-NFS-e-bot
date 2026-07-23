@@ -3,9 +3,29 @@ const fs = require('node:fs');
 const REQUIRED_ENV_VARS = [
   'NFSE_LOGIN',
   'NFSE_SENHA',
-  'SERVICO_CODIGO',
+  'MUNICIPIO_PRESTACAO_BUSCA',
+  'MUNICIPIO_PRESTACAO_NOME',
+  'CODIGO_TRIBUTACAO_BUSCA',
+  'CODIGO_TRIBUTACAO_NOME',
   'SERVICO_DESCRICAO',
-  'ALIQUOTA_NACIONAL',
+  'PIS_ALIQUOTA',
+  'COFINS_ALIQUOTA',
+  'IRRF_PERCENTUAL',
+  'CONTRIBUICOES_SOCIAIS_PERCENTUAL',
+  'TRIBUTOS_APROX_FEDERAL',
+  'TRIBUTOS_APROX_ESTADUAL',
+  'TRIBUTOS_APROX_MUNICIPAL',
+  'ALIQUOTA_INTERNACIONAL',
+];
+
+const NUMERIC_ENV_VARS = [
+  'PIS_ALIQUOTA',
+  'COFINS_ALIQUOTA',
+  'IRRF_PERCENTUAL',
+  'CONTRIBUICOES_SOCIAIS_PERCENTUAL',
+  'TRIBUTOS_APROX_FEDERAL',
+  'TRIBUTOS_APROX_ESTADUAL',
+  'TRIBUTOS_APROX_MUNICIPAL',
   'ALIQUOTA_INTERNACIONAL',
 ];
 
@@ -14,21 +34,32 @@ function loadEnvConfig(env = process.env) {
   if (missing.length > 0) {
     throw new Error(`Variáveis de ambiente faltando no .env: ${missing.join(', ')}`);
   }
-  const aliquotaNacional = Number(env.ALIQUOTA_NACIONAL);
-  const aliquotaInternacional = Number(env.ALIQUOTA_INTERNACIONAL);
-  if (!Number.isFinite(aliquotaNacional)) {
-    throw new Error(`ALIQUOTA_NACIONAL inválida: "${env.ALIQUOTA_NACIONAL}"`);
+
+  const numeros = {};
+  for (const key of NUMERIC_ENV_VARS) {
+    const valor = Number(env[key]);
+    if (!Number.isFinite(valor)) {
+      throw new Error(`${key} inválida: "${env[key]}"`);
+    }
+    numeros[key] = valor;
   }
-  if (!Number.isFinite(aliquotaInternacional)) {
-    throw new Error(`ALIQUOTA_INTERNACIONAL inválida: "${env.ALIQUOTA_INTERNACIONAL}"`);
-  }
+
   return {
     login: env.NFSE_LOGIN,
     senha: env.NFSE_SENHA,
-    servicoCodigo: env.SERVICO_CODIGO,
+    municipioPrestacaoBusca: env.MUNICIPIO_PRESTACAO_BUSCA,
+    municipioPrestacaoNome: env.MUNICIPIO_PRESTACAO_NOME,
+    codigoTributacaoBusca: env.CODIGO_TRIBUTACAO_BUSCA,
+    codigoTributacaoNome: env.CODIGO_TRIBUTACAO_NOME,
     servicoDescricao: env.SERVICO_DESCRICAO,
-    aliquotaNacional,
-    aliquotaInternacional,
+    pisAliquota: numeros.PIS_ALIQUOTA,
+    cofinsAliquota: numeros.COFINS_ALIQUOTA,
+    irrfPercentual: numeros.IRRF_PERCENTUAL,
+    contribuicoesSociaisPercentual: numeros.CONTRIBUICOES_SOCIAIS_PERCENTUAL,
+    tributosAproxFederal: numeros.TRIBUTOS_APROX_FEDERAL,
+    tributosAproxEstadual: numeros.TRIBUTOS_APROX_ESTADUAL,
+    tributosAproxMunicipal: numeros.TRIBUTOS_APROX_MUNICIPAL,
+    aliquotaInternacional: numeros.ALIQUOTA_INTERNACIONAL,
   };
 }
 

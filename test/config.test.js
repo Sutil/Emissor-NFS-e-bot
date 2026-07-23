@@ -5,45 +5,74 @@ const os = require('node:os');
 const path = require('node:path');
 const { loadEnvConfig, loadClientes, getCliente } = require('../src/config');
 
-test('loadEnvConfig returns parsed config when all vars present', () => {
-  const env = {
+function validEnv(overrides = {}) {
+  return {
     NFSE_LOGIN: '123',
     NFSE_SENHA: 'segredo',
-    SERVICO_CODIGO: '0000',
-    SERVICO_DESCRICAO: 'Consultoria',
-    ALIQUOTA_NACIONAL: '2.5',
+    MUNICIPIO_PRESTACAO_BUSCA: 'Maring',
+    MUNICIPIO_PRESTACAO_NOME: 'Maringá/PR',
+    CODIGO_TRIBUTACAO_BUSCA: '01.03.01',
+    CODIGO_TRIBUTACAO_NOME: '01.03.01 - Processamento de dados',
+    SERVICO_DESCRICAO: 'Referente ao mês de {MES} de {ANO}.',
+    PIS_ALIQUOTA: '0.65',
+    COFINS_ALIQUOTA: '3.00',
+    IRRF_PERCENTUAL: '1.5',
+    CONTRIBUICOES_SOCIAIS_PERCENTUAL: '4.65',
+    TRIBUTOS_APROX_FEDERAL: '11.33',
+    TRIBUTOS_APROX_ESTADUAL: '0.00',
+    TRIBUTOS_APROX_MUNICIPAL: '3.00',
     ALIQUOTA_INTERNACIONAL: '0',
+    ...overrides,
   };
-  const config = loadEnvConfig(env);
+}
+
+test('loadEnvConfig returns parsed config when all vars present', () => {
+  const config = loadEnvConfig(validEnv());
   assert.equal(config.login, '123');
   assert.equal(config.senha, 'segredo');
-  assert.equal(config.servicoCodigo, '0000');
-  assert.equal(config.servicoDescricao, 'Consultoria');
-  assert.equal(config.aliquotaNacional, 2.5);
+  assert.equal(config.municipioPrestacaoBusca, 'Maring');
+  assert.equal(config.municipioPrestacaoNome, 'Maringá/PR');
+  assert.equal(config.codigoTributacaoBusca, '01.03.01');
+  assert.equal(config.codigoTributacaoNome, '01.03.01 - Processamento de dados');
+  assert.equal(config.servicoDescricao, 'Referente ao mês de {MES} de {ANO}.');
+  assert.equal(config.pisAliquota, 0.65);
+  assert.equal(config.cofinsAliquota, 3.0);
+  assert.equal(config.irrfPercentual, 1.5);
+  assert.equal(config.contribuicoesSociaisPercentual, 4.65);
+  assert.equal(config.tributosAproxFederal, 11.33);
+  assert.equal(config.tributosAproxEstadual, 0);
+  assert.equal(config.tributosAproxMunicipal, 3.0);
   assert.equal(config.aliquotaInternacional, 0);
 });
 
 test('loadEnvConfig throws listing missing vars', () => {
   assert.throws(
     () => loadEnvConfig({ NFSE_LOGIN: '123' }),
-    /NFSE_SENHA.*SERVICO_CODIGO.*SERVICO_DESCRICAO.*ALIQUOTA_NACIONAL.*ALIQUOTA_INTERNACIONAL/s
+    /NFSE_SENHA.*MUNICIPIO_PRESTACAO_BUSCA.*MUNICIPIO_PRESTACAO_NOME.*CODIGO_TRIBUTACAO_BUSCA.*CODIGO_TRIBUTACAO_NOME.*SERVICO_DESCRICAO.*PIS_ALIQUOTA.*COFINS_ALIQUOTA.*IRRF_PERCENTUAL.*CONTRIBUICOES_SOCIAIS_PERCENTUAL.*TRIBUTOS_APROX_FEDERAL.*TRIBUTOS_APROX_ESTADUAL.*TRIBUTOS_APROX_MUNICIPAL.*ALIQUOTA_INTERNACIONAL/s
   );
 });
 
-test('loadEnvConfig throws for non-numeric aliquota nacional', () => {
-  const env = {
-    NFSE_LOGIN: '123', NFSE_SENHA: 'x', SERVICO_CODIGO: '0000',
-    SERVICO_DESCRICAO: 'x', ALIQUOTA_NACIONAL: 'abc', ALIQUOTA_INTERNACIONAL: '0',
-  };
-  assert.throws(() => loadEnvConfig(env), /ALIQUOTA_NACIONAL inválida/);
+test('loadEnvConfig throws for non-numeric pis aliquota', () => {
+  assert.throws(() => loadEnvConfig(validEnv({ PIS_ALIQUOTA: 'abc' })), /PIS_ALIQUOTA inválida/);
+});
+
+test('loadEnvConfig throws for non-numeric cofins aliquota', () => {
+  assert.throws(() => loadEnvConfig(validEnv({ COFINS_ALIQUOTA: 'abc' })), /COFINS_ALIQUOTA inválida/);
+});
+
+test('loadEnvConfig throws for non-numeric irrf/contribuicoes percentuais', () => {
+  assert.throws(() => loadEnvConfig(validEnv({ IRRF_PERCENTUAL: 'abc' })), /IRRF_PERCENTUAL inválida/);
+  assert.throws(() => loadEnvConfig(validEnv({ CONTRIBUICOES_SOCIAIS_PERCENTUAL: 'abc' })), /CONTRIBUICOES_SOCIAIS_PERCENTUAL inválida/);
+});
+
+test('loadEnvConfig throws for non-numeric tributos aproximados', () => {
+  assert.throws(() => loadEnvConfig(validEnv({ TRIBUTOS_APROX_FEDERAL: 'abc' })), /TRIBUTOS_APROX_FEDERAL inválida/);
+  assert.throws(() => loadEnvConfig(validEnv({ TRIBUTOS_APROX_ESTADUAL: 'abc' })), /TRIBUTOS_APROX_ESTADUAL inválida/);
+  assert.throws(() => loadEnvConfig(validEnv({ TRIBUTOS_APROX_MUNICIPAL: 'abc' })), /TRIBUTOS_APROX_MUNICIPAL inválida/);
 });
 
 test('loadEnvConfig throws for non-numeric aliquota internacional', () => {
-  const env = {
-    NFSE_LOGIN: '123', NFSE_SENHA: 'x', SERVICO_CODIGO: '0000',
-    SERVICO_DESCRICAO: 'x', ALIQUOTA_NACIONAL: '2', ALIQUOTA_INTERNACIONAL: 'xyz',
-  };
-  assert.throws(() => loadEnvConfig(env), /ALIQUOTA_INTERNACIONAL inválida/);
+  assert.throws(() => loadEnvConfig(validEnv({ ALIQUOTA_INTERNACIONAL: 'xyz' })), /ALIQUOTA_INTERNACIONAL inválida/);
 });
 
 function writeTempJson(content) {
@@ -54,7 +83,7 @@ function writeTempJson(content) {
 
 test('loadClientes parses a valid file', () => {
   const file = writeTempJson(JSON.stringify({
-    acme: { cpfCnpj: '123', nome: 'Acme', tipo: 'nacional', endereco: { cep: '1', numero: '1' } },
+    acme: { cpfCnpj: '123', nome: 'Acme', tipo: 'nacional' },
   }));
   const clientes = loadClientes(file);
   assert.equal(clientes.acme.nome, 'Acme');

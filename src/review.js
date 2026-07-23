@@ -2,13 +2,16 @@ const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 
 function formatarResumo({ cliente, servico }) {
+  const aliquota = servico.aliquota === null
+    ? 'calculada automaticamente pelo site'
+    : `${servico.aliquota}%`;
   return [
     '--- Resumo da NFS-e a emitir ---',
     `Cliente: ${cliente.nome} (${cliente.cpfCnpj})`,
     `Tipo: ${cliente.tipo}`,
     `Valor: R$ ${servico.valor.toFixed(2)}`,
-    `Alíquota: ${servico.aliquota}%`,
-    `Serviço: ${servico.codigo} - ${servico.descricao}`,
+    `Alíquota: ${aliquota}`,
+    `Serviço: ${servico.descricao}`,
     '---------------------------------',
   ].join('\n');
 }

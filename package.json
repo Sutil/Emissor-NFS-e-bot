@@ -5,7 +5,7 @@
   "description": "CLI para emitir NFS-e no Emissor Nacional via Playwright",
   "main": "emitir.js",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test test/**/*.test.js",
     "emitir": "node emitir.js"
   },
   "dependencies": {

@@ -1,25 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { montarServico } = require('../src/servico');
+const { montarServico, montarDescricao } = require('../src/servico');
 
 const config = {
-  servicoCodigo: '0000',
-  servicoDescricao: 'Consultoria',
-  aliquotaNacional: 2.5,
+  servicoDescricao: 'Referente ao mês de {MES} de {ANO}.',
   aliquotaInternacional: 0,
 };
 
-test('usa aliquota nacional para cliente nacional', () => {
+test('nacional: aliquota nao e pre-definida (calculada pelo site)', () => {
   const servico = montarServico({ config, cliente: { tipo: 'nacional' }, valor: 1000 });
-  assert.equal(servico.aliquota, 2.5);
+  assert.equal(servico.aliquota, null);
   assert.equal(servico.valor, 1000);
-  assert.equal(servico.codigo, '0000');
-  assert.equal(servico.descricao, 'Consultoria');
 });
 
-test('usa aliquota internacional para cliente internacional', () => {
-  const servico = montarServico({ config, cliente: { tipo: 'internacional' }, valor: 1000 });
-  assert.equal(servico.aliquota, 0);
+test('internacional: usa aliquota fixa do config', () => {
+  const servico = montarServico({ config: { ...config, aliquotaInternacional: 5 }, cliente: { tipo: 'internacional' }, valor: 1000 });
+  assert.equal(servico.aliquota, 5);
 });
 
 test('rejeita valor zero', () => {
@@ -41,4 +37,14 @@ test('rejeita valor nao numerico', () => {
     () => montarServico({ config, cliente: { tipo: 'nacional' }, valor: NaN }),
     /Valor inválido/
   );
+});
+
+test('montarDescricao substitui mes e ano', () => {
+  const descricao = montarDescricao('Serviço de {MES} de {ANO}.', new Date(2026, 6, 23));
+  assert.equal(descricao, 'Serviço de julho de 2026.');
+});
+
+test('montarServico aplica o template de descricao usando a data informada', () => {
+  const servico = montarServico({ config, cliente: { tipo: 'nacional' }, valor: 100, data: new Date(2026, 0, 15) });
+  assert.equal(servico.descricao, 'Referente ao mês de janeiro de 2026.');
 });
