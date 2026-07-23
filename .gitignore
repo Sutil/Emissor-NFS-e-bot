@@ -2,4 +2,5 @@
 node_modules/
 .env
 clientes.json
-debug/
+debug/*
+!debug/.gitkeep

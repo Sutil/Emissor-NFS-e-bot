@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { loadEnvConfig, loadClientes, getCliente } = require('./src/config');
+const { montarServico } = require('./src/servico');
+const { parseCliArgs } = require('./src/args');
+const { login } = require('./src/auth');
+const { preencherTomador, preencherServico, preencherTributacao } = require('./src/wizard');
+const { confirmarEmissao } = require('./src/review');
+
+async function main() {
+  process.loadEnvFile(path.join(__dirname, '.env'));
+  const config = loadEnvConfig(process.env);
+  const clientes = loadClientes(path.join(__dirname, 'clientes.json'));
+
+  const { clienteId, valor } = parseCliArgs(process.argv.slice(2));
+  const cliente = getCliente(clientes, clienteId);
+  const servico = montarServico({ config, cliente, valor });
+
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext();
+  const page = await context.newPage();
+
+  try {
+    await login(page, config);
+    await preencherTomador(page, cliente);
+    await preencherServico(page, config, cliente, servico);
+    await preencherTributacao(page, config, cliente, servico);
+
+    const screenshotPath = path.join(__dirname, 'debug', `revisao-${Date.now()}.png`);
+    await page.screenshot({ path: screenshotPath, fullPage: true });
+
+    const confirmado = await confirmarEmissao({ cliente, servico, screenshotPath });
+    if (!confirmado) {
+      console.log('Emissão cancelada. Nada foi enviado.');
+      return;
+    }
+
+    await page.click('button:has-text("Emitir NFS-e")');
+    await page.waitForLoadState('networkidle');
+    console.log('NFS-e emitida. URL final:', page.url());
+  } catch (err) {
+    const debugPath = path.join(__dirname, 'debug', `erro-${Date.now()}.png`);
+    await page.screenshot({ path: debugPath, fullPage: true }).catch(() => {});
+    console.error(`Erro: ${err.message}`);
+    console.error(`Screenshot salvo em: ${debugPath}`);
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((err) => {
+  console.error(`Erro fatal: ${err.message}`);
+  process.exitCode = 1;
+});
