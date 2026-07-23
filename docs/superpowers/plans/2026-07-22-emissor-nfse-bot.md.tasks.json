@@ -4,55 +4,55 @@
     {
       "id": 1,
       "subject": "Task 1: Project scaffolding",
-      "status": "pending",
+      "status": "completed",
       "description": "**Goal:** Create the Node project skeleton with dependencies, .gitignore, and config templates.\n\n**Files:**\n- Create: package.json, .gitignore, .env.example, clientes.example.json, src/, test/\n\n**Acceptance Criteria:**\n- [ ] npm install succeeds with only playwright as dependency\n- [ ] npx playwright --version runs inside the project\n- [ ] .env and clientes.json are git-ignored\n\n**Verify:** npm install && npx playwright --version\n\n```json:metadata\n{\"files\": [\"package.json\", \".gitignore\", \".env.example\", \"clientes.example.json\"], \"verifyCommand\": \"npm install && npx playwright --version\", \"acceptanceCriteria\": [\"npm install succeeds with only playwright dependency\", \".env and clientes.json are git-ignored\"]}\n```"
     },
     {
       "id": 2,
       "subject": "Task 2: Config module (.env + clientes.json)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [1],
       "description": "**Goal:** Load and validate environment config and client list, no browser involved.\n\n**Files:**\n- Create: src/config.js\n- Test: test/config.test.js\n\n**Acceptance Criteria:**\n- [ ] loadEnvConfig throws listing every missing required variable\n- [ ] loadClientes throws for missing file, invalid JSON, or invalid tipo\n- [ ] getCliente throws listing available ids when not found\n\n**Verify:** node --test test/config.test.js\n\n```json:metadata\n{\"files\": [\"src/config.js\", \"test/config.test.js\"], \"verifyCommand\": \"node --test test/config.test.js\", \"acceptanceCriteria\": [\"loadEnvConfig throws listing missing vars\", \"loadClientes validates file/JSON/tipo\", \"getCliente lists available ids on miss\"]}\n```"
     },
     {
       "id": 3,
       "subject": "Task 3: Serviço/alíquota assembly module",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [1],
       "description": "**Goal:** Pure function combining fixed service data, client type, and per-invoice valor into submission data, with automatic alíquota selection.\n\n**Files:**\n- Create: src/servico.js\n- Test: test/servico.test.js\n\n**Acceptance Criteria:**\n- [ ] Nacional clients get config.aliquotaNacional; internacional get config.aliquotaInternacional\n- [ ] Invalid valor (non-number, zero, negative) throws clear error\n\n**Verify:** node --test test/servico.test.js\n\n```json:metadata\n{\"files\": [\"src/servico.js\", \"test/servico.test.js\"], \"verifyCommand\": \"node --test test/servico.test.js\", \"acceptanceCriteria\": [\"aliquota selection by cliente.tipo\", \"invalid valor throws\"]}\n```"
     },
     {
       "id": 4,
       "subject": "Task 4: CLI argument parsing",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [1],
       "description": "**Goal:** Parse --cliente and --valor from process.argv using node:util.parseArgs, with clear usage errors.\n\n**Files:**\n- Create: src/args.js\n- Test: test/args.test.js\n\n**Acceptance Criteria:**\n- [ ] Missing --cliente or --valor throws usage error\n- [ ] --valor accepts both dot and comma decimal separator\n- [ ] Non-numeric or non-positive --valor throws clear error\n\n**Verify:** node --test test/args.test.js\n\n```json:metadata\n{\"files\": [\"src/args.js\", \"test/args.test.js\"], \"verifyCommand\": \"node --test test/args.test.js\", \"acceptanceCriteria\": [\"usage errors for missing flags\", \"comma/dot decimal handling\", \"rejects non-positive valor\"]}\n```"
     },
     {
       "id": 5,
       "subject": "Task 5: Auth module (login)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [1],
       "description": "**Goal:** Playwright helper that logs into the portal with CPF/CNPJ + senha, throws clear error on failure. No sandbox exists — verified manually live.\n\n**Files:**\n- Create: src/auth.js\n\n**Acceptance Criteria:**\n- [ ] login(page, {login, senha}) fills #Inscricao/#Senha, submits, resolves once navigated away from /Login\n- [ ] Throws clear error if still on /Login after 15s\n\n**Verify:** Manual live run with real credentials (scripts/smoke-login.js, throwaway, delete after)\n\n```json:metadata\n{\"files\": [\"src/auth.js\"], \"verifyCommand\": \"manual: NFSE_LOGIN=... NFSE_SENHA=... node scripts/smoke-login.js\", \"acceptanceCriteria\": [\"logs in successfully with real credentials\", \"clear error on bad credentials/timeout\"]}\n```"
     },
     {
       "id": 6,
       "subject": "Task 6: Wizard — Tomador step (investigate + implement)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [5],
       "description": "**Goal:** Resolve why Tomador.LocalDomicilio radios render disabled on /DPS/Pessoas, then implement preencherTomador(page, cliente) for both nacional and internacional client types.\n\n**Files:**\n- Create: src/wizard.js\n\n**Acceptance Criteria:**\n- [ ] Nacional cliente: fills CPF/CNPJ, nome, endereço nacional, advances past step 1 with no validation error\n- [ ] Internacional cliente: fills endereço exterior fields instead, also advances\n- [ ] Missing/disabled/not-visible field throws a named error, never silently skipped\n\n**Verify:** Manual live headed run. First step runs scripts/diagnose-tomador.js (full code in plan) to confirm the TipoEmitente-change-event hypothesis before trusting the fill code.\n\n```json:metadata\n{\"files\": [\"src/wizard.js\"], \"verifyCommand\": \"manual live headed run, see plan Task 6 Step 3\", \"acceptanceCriteria\": [\"advances past Tomador step for nacional and internacional clientes without validation errors\", \"missing field throws named error\"]}\n```"
     },
     {
       "id": 7,
       "subject": "Task 7: Wizard — Serviço step (investigate + implement)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [6],
       "description": "**Goal:** Extend src/wizard.js with preencherServico(page, servico) — fields not yet mapped, this task's first step maps them via a diagnostic dump script.\n\n**Files:**\n- Modify: src/wizard.js\n\n**Acceptance Criteria:**\n- [ ] Fills valor, código de serviço, descrição, alíquota, advances without validation error\n- [ ] Missing field throws named error, same pattern as Task 6\n\n**Verify:** Manual live headed run using scripts/diagnose-servico.js (full code in plan) to discover real field selectors first.\n\n```json:metadata\n{\"files\": [\"src/wizard.js\"], \"verifyCommand\": \"manual live headed run, see plan Task 7 Step 3\", \"acceptanceCriteria\": [\"real selectors filled in (no placeholder comments left)\", \"advances past Servico step without validation errors\"]}\n```"
     },
     {
       "id": 8,
       "subject": "Task 8: Review module (summary + confirmation prompt)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [1],
       "description": "**Goal:** Format a human-readable summary and require explicit y/n confirmation before any submission.\n\n**Files:**\n- Create: src/review.js\n- Test: test/review.test.js\n\n**Acceptance Criteria:**\n- [ ] formatarResumo includes cliente nome, CPF/CNPJ, tipo, valor, alíquota, código/descrição\n- [ ] confirmarEmissao returns true only when user types s/S, false otherwise\n\n**Verify:** node --test test/review.test.js (confirmarEmissao verified manually in Task 9)\n\n```json:metadata\n{\"files\": [\"src/review.js\", \"test/review.test.js\"], \"verifyCommand\": \"node --test test/review.test.js\", \"acceptanceCriteria\": [\"summary includes all relevant fields\", \"confirmation only true on explicit s\"]}\n```"
     },
@@ -71,5 +71,5 @@
       "description": "**Goal:** Document setup and usage so the tool is usable without re-reading the design spec.\n\n**Files:**\n- Modify: README.md\n\n**Acceptance Criteria:**\n- [ ] Covers prerequisites, .env setup, clientes.json setup, how to run, what confirmation looks like\n\n**Verify:** Manual read-through from a clean checkout\n\n```json:metadata\n{\"files\": [\"README.md\"], \"verifyCommand\": \"manual read-through\", \"acceptanceCriteria\": [\"setup, usage, and error-handling documented\"]}\n```"
     }
   ],
-  "lastUpdated": "2026-07-22T00:00:00Z"
+  "lastUpdated": "2026-07-23T00:00:00Z"
 }
