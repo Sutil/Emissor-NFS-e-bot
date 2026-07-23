@@ -6,18 +6,20 @@ informa o cliente e o valor a cada nota — o resto vem de configuração fixa.
 
 Hoje o fluxo automatizado cobre apenas **clientes nacionais** (CPF/CNPJ brasileiro). O fluxo para
 tomadores internacionais ainda não foi validado ao vivo — tentar emitir para um cliente com
-`"tipo": "internacional"` falha explicitamente em vez de preencher dados incorretos.
+`"tipo": "internacional"` falha explicitamente na etapa de Serviço, antes de qualquer submissão,
+em vez de preencher a Tributação com dados incorretos.
 
 ## Pré-requisitos
 
-- Node.js 20+
+- Node.js 20.12 ou superior (usa `process.loadEnvFile`)
 - Uma conta no Emissor Nacional com login via **CPF/CNPJ + senha** (não gov.br nem certificado
   digital)
 
 ## Setup
 
 1. `npm install`
-2. Copie `.env.example` para `.env` e preencha:
+2. `npx playwright install chromium` (baixa o navegador usado pela automação)
+3. Copie `.env.example` para `.env` e preencha:
    - `NFSE_LOGIN` / `NFSE_SENHA`: login e senha do portal.
    - `MUNICIPIO_PRESTACAO_BUSCA` / `MUNICIPIO_PRESTACAO_NOME`: termo de busca e nome exato do
      município onde o serviço é prestado (ex: busca `Maring`, nome `Maringá/PR`).
@@ -32,7 +34,7 @@ tomadores internacionais ainda não foi validado ao vivo — tentar emitir para 
    - `TRIBUTOS_APROX_FEDERAL` / `TRIBUTOS_APROX_ESTADUAL` / `TRIBUTOS_APROX_MUNICIPAL`: percentuais
      aproximados de tributos (aviso obrigatório ao consumidor).
    - `ALIQUOTA_INTERNACIONAL`: reservado para quando o fluxo internacional for implementado.
-3. Copie `clientes.example.json` para `clientes.json` e cadastre seus clientes recorrentes. Para
+4. Copie `clientes.example.json` para `clientes.json` e cadastre seus clientes recorrentes. Para
    clientes nacionais só é preciso `cpfCnpj`, `nome` e `"tipo": "nacional"` — o site preenche nome
    e endereço automaticamente a partir do CNPJ.
 

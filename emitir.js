@@ -9,7 +9,11 @@ const { preencherTomador, preencherServico, preencherTributacao } = require('./s
 const { confirmarEmissao } = require('./src/review');
 
 async function main() {
-  process.loadEnvFile(path.join(__dirname, '.env'));
+  try {
+    process.loadEnvFile(path.join(__dirname, '.env'));
+  } catch (err) {
+    throw new Error(`Não foi possível ler .env (copie .env.example para .env): ${err.message}`);
+  }
   const config = loadEnvConfig(process.env);
   const clientes = loadClientes(path.join(__dirname, 'clientes.json'));
 
