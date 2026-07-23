@@ -18,6 +18,19 @@ test('internacional: usa aliquota fixa do config', () => {
   assert.equal(servico.aliquota, 5);
 });
 
+test('internacional: descricao usa o template fixo com o invoice, nao o SERVICO_DESCRICAO', () => {
+  const servico = montarServico({
+    config,
+    cliente: { tipo: 'internacional' },
+    valor: 1000,
+    invoice: 'INV-2026-001',
+  });
+  assert.equal(
+    servico.descricao,
+    'Serviço prestado ao exterior conforme contrato. Emissão referente ao invoice INV-2026-001'
+  );
+});
+
 test('rejeita valor zero', () => {
   assert.throws(
     () => montarServico({ config, cliente: { tipo: 'nacional' }, valor: 0 }),

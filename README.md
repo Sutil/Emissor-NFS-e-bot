@@ -26,8 +26,10 @@ precisar de uma classificação diferente, isso exigiria mudanças no código (`
      município onde o serviço é prestado (ex: busca `Maring`, nome `Maringá/PR`).
    - `CODIGO_TRIBUTACAO_BUSCA` / `CODIGO_TRIBUTACAO_NOME`: idem para o Código de Tributação
      Nacional do seu serviço.
-   - `SERVICO_DESCRICAO`: descrição do serviço. Aceita os placeholders `{MES}` e `{ANO}`,
-     substituídos automaticamente pelo mês/ano atual a cada emissão.
+   - `SERVICO_DESCRICAO`: descrição do serviço **para clientes nacionais**. Aceita os placeholders
+     `{MES}` e `{ANO}`, substituídos automaticamente pelo mês/ano atual a cada emissão. Clientes
+     internacionais têm uma descrição fixa própria (ver `--invoice` abaixo), este valor não se
+     aplica a eles.
    - `PIS_ALIQUOTA` / `COFINS_ALIQUOTA`: alíquotas de PIS e COFINS (%).
    - `IRRF_PERCENTUAL` / `CONTRIBUICOES_SOCIAIS_PERCENTUAL`: percentuais sobre o valor bruto da
      nota usados para calcular o IRRF retido e a soma de Contribuições Sociais retidas
@@ -61,11 +63,13 @@ Exemplo (cliente nacional):
 node emitir.js --cliente acme --valor 1500.00
 ```
 
-Para clientes internacionais, também informe `--valor-estrangeiro` (valor na moeda do tomador) e
-`--moeda` (código numérico ISO 4217, ex: `840` para USD, `978` para EUR):
+Para clientes internacionais, também informe `--valor-estrangeiro` (valor na moeda do tomador),
+`--moeda` (código numérico ISO 4217, ex: `840` para USD, `978` para EUR) e `--invoice` (número do
+invoice do contrato, usado na descrição do serviço: *"Serviço prestado ao exterior conforme
+contrato. Emissão referente ao invoice \<invoice\>"*):
 
 ```
-node emitir.js --cliente acme-intl --valor 1500.00 --valor-estrangeiro 300.00 --moeda 840
+node emitir.js --cliente acme-intl --valor 1500.00 --valor-estrangeiro 300.00 --moeda 840 --invoice INV-2026-001
 ```
 
 O bot loga sozinho, preenche as três etapas do formulário e, antes de emitir, mostra um resumo no

@@ -3,13 +3,23 @@ const MESES = [
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 
+// Descricao de clientes internacionais nao usa o template configuravel em
+// SERVICO_DESCRICAO (esse e' especifico do servico prestado a clientes
+// nacionais) - e' sempre este texto fixo, com o numero do invoice do contrato.
+const DESCRICAO_INTERNACIONAL_TEMPLATE =
+  'Serviço prestado ao exterior conforme contrato. Emissão referente ao invoice {INVOICE}';
+
 function montarDescricao(template, data = new Date()) {
   return template
     .replace('{MES}', MESES[data.getMonth()])
     .replace('{ANO}', String(data.getFullYear()));
 }
 
-function montarServico({ config, cliente, valor, valorEstrangeiro, moeda, data }) {
+function montarDescricaoInternacional(invoice) {
+  return DESCRICAO_INTERNACIONAL_TEMPLATE.replace('{INVOICE}', invoice);
+}
+
+function montarServico({ config, cliente, valor, valorEstrangeiro, moeda, invoice, data }) {
   if (typeof valor !== 'number' || !Number.isFinite(valor) || valor <= 0) {
     throw new Error(`Valor inválido: "${valor}". Informe um número maior que zero.`);
   }
@@ -20,8 +30,12 @@ function montarServico({ config, cliente, valor, valorEstrangeiro, moeda, data }
   // usamos o valor fixo configurado.
   const aliquota = cliente.tipo === 'internacional' ? config.aliquotaInternacional : null;
 
+  const descricao = cliente.tipo === 'internacional'
+    ? montarDescricaoInternacional(invoice)
+    : montarDescricao(config.servicoDescricao, data);
+
   const servico = {
-    descricao: montarDescricao(config.servicoDescricao, data),
+    descricao,
     valor,
     aliquota,
   };

@@ -8,6 +8,7 @@ function parseCliArgs(argv) {
       valor: { type: 'string' },
       'valor-estrangeiro': { type: 'string' },
       moeda: { type: 'string' },
+      invoice: { type: 'string' },
     },
     strict: false,
   });
@@ -41,7 +42,7 @@ function parseCliArgs(argv) {
     );
   }
 
-  return { clienteId: values.cliente, valor, valorEstrangeiro, moeda: values.moeda };
+  return { clienteId: values.cliente, valor, valorEstrangeiro, moeda: values.moeda, invoice: values.invoice };
 }
 
 module.exports = { parseCliArgs };

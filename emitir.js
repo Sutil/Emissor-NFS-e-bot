@@ -17,20 +17,24 @@ async function main() {
   const config = loadEnvConfig(process.env);
   const clientes = loadClientes(path.join(__dirname, 'clientes.json'));
 
-  const { clienteId, valor, valorEstrangeiro, moeda } = parseCliArgs(process.argv.slice(2));
+  const { clienteId, valor, valorEstrangeiro, moeda, invoice } = parseCliArgs(process.argv.slice(2));
   const cliente = getCliente(clientes, clienteId);
-  if (cliente.tipo === 'internacional' && (valorEstrangeiro === undefined || !moeda)) {
+  if (cliente.tipo === 'internacional' && (valorEstrangeiro === undefined || !moeda || !invoice)) {
     throw new Error(
-      'Cliente internacional requer --valor-estrangeiro e --moeda (ex: --valor-estrangeiro 100.00 --moeda 840 para USD)'
+      'Cliente internacional requer --valor-estrangeiro, --moeda e --invoice (ex: --valor-estrangeiro 100.00 --moeda 840 --invoice INV-2026-001)'
     );
   }
-  const servico = montarServico({ config, cliente, valor, valorEstrangeiro, moeda });
+  const servico = montarServico({ config, cliente, valor, valorEstrangeiro, moeda, invoice });
 
   const browser = await chromium.launch({ headless: true });
 
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
+    // Sem handler, o Playwright cancela automaticamente qualquer dialog nativo
+    // (confirm/alert) em vez de aceitar - o que cancelaria silenciosamente a
+    // emissão se o site pedir confirmação via window.confirm().
+    page.on('dialog', (dialog) => dialog.accept());
 
     try {
       await login(page, config);
@@ -47,9 +51,23 @@ async function main() {
         return;
       }
 
-      await page.click('button:has-text("Emitir NFS-e")');
+      await page.locator('button:has-text("Emitir NFS-e"), a:has-text("Emitir NFS-e")').first().click({ timeout: 10000 });
       await page.waitForLoadState('networkidle');
+
+      // Se o botão "Emitir NFS-e" ainda estiver na tela, a emissão não foi
+      // efetivada (ex: um dialog de confirmação foi cancelado) - sem essa
+      // checagem o script reportaria sucesso mesmo sem nada ter sido enviado.
+      const aindaNaTelaDeEmissao = await page.locator('button:has-text("Emitir NFS-e"), a:has-text("Emitir NFS-e")').count();
+      if (aindaNaTelaDeEmissao > 0) {
+        throw new Error(
+          'A tela de emissão continua a mesma após o clique - a NFS-e provavelmente não foi enviada.'
+        );
+      }
+
+      const sucessoPath = path.join(__dirname, 'debug', `sucesso-${Date.now()}.png`);
+      await page.screenshot({ path: sucessoPath, fullPage: true });
       console.log('NFS-e emitida. URL final:', page.url());
+      console.log(`Screenshot salvo em: ${sucessoPath}`);
     } catch (err) {
       const debugPath = path.join(__dirname, 'debug', `erro-${Date.now()}.png`);
       await page.screenshot({ path: debugPath, fullPage: true }).catch(() => {});
