@@ -5,15 +5,17 @@ function formatarResumo({ cliente, servico }) {
   const aliquota = servico.aliquota === null
     ? 'calculada automaticamente pelo site'
     : `${servico.aliquota}%`;
-  return [
+  const linhas = [
     '--- Resumo da NFS-e a emitir ---',
     `Cliente: ${cliente.nome} (${cliente.cpfCnpj})`,
     `Tipo: ${cliente.tipo}`,
     `Valor: R$ ${servico.valor.toFixed(2)}`,
-    `Alíquota: ${aliquota}`,
-    `Serviço: ${servico.descricao}`,
-    '---------------------------------',
-  ].join('\n');
+  ];
+  if (cliente.tipo === 'internacional') {
+    linhas.push(`Valor em moeda estrangeira: ${servico.valorEstrangeiro.toFixed(2)} (código ${servico.moeda})`);
+  }
+  linhas.push(`Alíquota: ${aliquota}`, `Serviço: ${servico.descricao}`, '---------------------------------');
+  return linhas.join('\n');
 }
 
 async function confirmarEmissao({ cliente, servico, screenshotPath }) {

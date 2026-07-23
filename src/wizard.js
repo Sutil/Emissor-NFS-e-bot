@@ -6,9 +6,24 @@ const EMISSAO_COMPLETA_URL = 'https://www.nfse.gov.br/EmissorNacional/DPS/Pessoa
 const AGUARDA_RADIO_MS = 300;
 const AGUARDA_LOOKUP_CNPJ_MS = 4000;
 const AGUARDA_WIDGET_MS = 500;
-const AGUARDA_BUSCA_SELECT2_MS = 1200;
 const AGUARDA_RADIOS_TRIBUTACAO_MS = 1500;
 const AGUARDA_AVANCAR_MS = 500;
+const AGUARDA_CHOSEN_TENTATIVA_MS = 250;
+const AGUARDA_PAIS_PRESTACAO_MS = 1500;
+const AGUARDA_EXPORTACAO_MS = 1000;
+const AGUARDA_MOTIVO_NAO_TRIBUTACAO_MS = 1000;
+
+// Perfil fixo de classificacao usado para toda exportacao de servico a
+// clientes internacionais: sem vinculo societario com o tomador, sem uso de
+// mecanismos de apoio/fomento ao Comercio Exterior e sem movimentacao de bens.
+// Ver docs/superpowers/plans para o contexto da decisao.
+const EXPORTACAO_MOTIVO_NAO_TRIBUTACAO = 'Exportação de Serviço';
+const EXPORTACAO_CODIGO_NBS = 'Serviços de consultoria em tecnologia da informação (TI)';
+const EXPORTACAO_MODO_PRESTACAO = 'Transfronteiriço';
+const EXPORTACAO_VINCULO_PRESTACAO = 'Sem vínculo';
+const EXPORTACAO_MECANISMO_APOIO = 'Nenhum';
+const EXPORTACAO_MOVIMENTACAO_BENS = 'Não';
+const TOMADOR_MOTIVO_NIF = 'Não exigência do NIF';
 
 function hojeFormatado() {
   const hoje = new Date();
@@ -34,11 +49,13 @@ async function lerErrosValidacao(page) {
 
 // Widget "Select2": input real fica com display:none, um <span class="select2-container">
 // estilizado aparece ao lado. Clicar nesse span abre uma busca; digita-se o termo e
-// clica-se no resultado.
+// clica-se no resultado. A busca e' assincrona (AJAX) e mostra um placeholder
+// "Buscando..." enquanto carrega - e' preciso esperar esse placeholder sumir antes
+// de procurar a opcao real, ou o match falha mesmo com a opcao certa a caminho.
 async function selecionarSelect2(page, selectId, textoBusca, textoOpcao) {
   await page.locator(`#${selectId}`).locator('xpath=following-sibling::span[contains(@class,"select2-container")]').first().click();
   await page.locator('.select2-search__field').fill(textoBusca);
-  await page.waitForTimeout(AGUARDA_BUSCA_SELECT2_MS);
+  await page.locator('.select2-results__option', { hasNotText: 'Buscando' }).first().waitFor({ state: 'visible', timeout: 8000 });
   const opcao = page.locator('.select2-results__option', { hasText: textoOpcao });
   if ((await opcao.count()) === 0) {
     throw new Error(`Nenhuma opção encontrada em #${selectId} buscando "${textoBusca}" (esperado: "${textoOpcao}")`);
@@ -49,9 +66,24 @@ async function selecionarSelect2(page, selectId, textoBusca, textoOpcao) {
 // Widget "Chosen" (jQuery Chosen): mesma ideia do Select2, mas classes diferentes
 // (div.chosen-container em vez de span.select2-container) e sem busca assíncrona -
 // a lista de opções já vem pronta, só filtra pelo texto.
+//
+// Campos que só aparecem apos um toggle condicional (ex: um radio button) as vezes
+// precisam de dois cliques - o primeiro so ativa o campo, o segundo de fato abre o
+// dropdown (classe "chosen-with-drop"). Por isso o retry. A busca pela opcao e'
+// escopada ao container "#id_chosen" especifico: a pagina pode ter mais de um
+// widget Chosen com o mesmo texto de opcao (ex: Tomador e Intermediario), e um
+// seletor global ".chosen-results li" acaba escolhendo o widget errado (fechado,
+// fora da tela).
 async function selecionarChosen(page, selectId, textoOpcao) {
-  await page.locator(`#${selectId}`).locator('xpath=following-sibling::div[contains(@class,"chosen-container")]').first().click();
-  const opcao = page.locator('.chosen-results li', { hasText: textoOpcao });
+  const container = page.locator(`#${selectId}_chosen`);
+  const single = container.locator('a.chosen-single');
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    await single.click();
+    await page.waitForTimeout(AGUARDA_CHOSEN_TENTATIVA_MS);
+    const classe = await container.getAttribute('class');
+    if (classe && classe.includes('chosen-with-drop')) break;
+  }
+  const opcao = container.locator('.chosen-results li', { hasText: textoOpcao });
   if ((await opcao.count()) === 0) {
     throw new Error(`Nenhuma opção encontrada em #${selectId} contendo "${textoOpcao}"`);
   }
@@ -68,7 +100,6 @@ async function marcarRadio(page, name, value) {
 
 function camposTomadorInternacional(cliente) {
   return {
-    '#Tomador_Inscricao': cliente.cpfCnpj,
     '#Tomador_Nome': cliente.nome,
     '#Tomador_EnderecoExterior_Logradouro': cliente.endereco.logradouro,
     '#Tomador_EnderecoExterior_Numero': cliente.endereco.numero,
@@ -101,8 +132,9 @@ async function avancar(page, contexto) {
 
 // Etapa "Pessoas" do wizard: dados do Tomador (cliente).
 // Nacional: só precisa do CNPJ - nome e endereço vêm automáticos de um lookup do site.
-// Internacional: não há lookup, os dados de endereco.* do cliente são preenchidos manualmente
-// (fluxo ainda não validado ao vivo - ver docs/superpowers/plans).
+// Internacional: não há lookup, os dados de endereco.* do cliente são preenchidos
+// manualmente. Não se informa NIF (assume-se sempre "Não exigência do NIF" como
+// motivo) - por isso o campo Tomador_Inscricao permanece oculto e não é preenchido.
 async function preencherTomador(page, cliente) {
   await page.goto(EMISSAO_COMPLETA_URL);
   await page.waitForLoadState('networkidle');
@@ -112,7 +144,11 @@ async function preencherTomador(page, cliente) {
 
   if (cliente.tipo === 'internacional') {
     await marcarRadio(page, 'Tomador.LocalDomicilio', '2');
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
     await marcarRadio(page, 'Tomador.NIFInformado', '0');
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
+    await selecionarChosen(page, 'Tomador_MotivoNaoInformacaoNIF', TOMADOR_MOTIVO_NIF);
+
     const campos = camposTomadorInternacional(cliente);
     for (const [seletor, valor] of Object.entries(campos)) {
       const locator = page.locator(seletor);
@@ -121,6 +157,7 @@ async function preencherTomador(page, cliente) {
       }
       await locator.fill(valor ?? '');
     }
+    await selecionarChosen(page, 'Tomador_EnderecoExterior_CodigoPais', cliente.endereco.pais);
   } else {
     await marcarRadio(page, 'Tomador.LocalDomicilio', '1');
     await page.waitForTimeout(AGUARDA_RADIO_MS);
@@ -139,17 +176,18 @@ async function preencherTomador(page, cliente) {
   await avancar(page, 'Etapa Pessoas');
 }
 
-// Etapa "Serviço": município de prestação, código de tributação nacional,
-// se há exportação/imunidade (sempre Não neste fluxo) e a descrição do serviço.
+// Etapa "Serviço": local de prestação (município), código de tributação nacional,
+// se há exportação/imunidade e a descrição do serviço.
 //
-// Só implementado para clientes nacionais - o fluxo internacional (que
-// provavelmente exige responder "Sim" para exportação de serviço, entre
-// outras diferenças) ainda não foi validado ao vivo.
+// Nacional: local de prestação é sempre o município do prestador, sem exportação.
+// Internacional: sempre classificado como exportação de serviço ("Sim"), o que
+// abre a seção "Comércio Exterior" com um perfil fixo (sem vínculo societário com
+// o tomador, sem mecanismo de apoio/fomento, sem movimentação de bens) - ver as
+// constantes EXPORTACAO_* no topo do arquivo.
 async function preencherServico(page, config, cliente, servico) {
   if (cliente.tipo === 'internacional') {
-    throw new Error(
-      'Etapa Serviço ainda não implementada para clientes internacionais (fluxo não validado ao vivo).'
-    );
+    await selecionarChosen(page, 'LocalPrestacao_CodigoPaisPrestacao', 'Brasil');
+    await page.waitForTimeout(AGUARDA_PAIS_PRESTACAO_MS);
   }
 
   await selecionarSelect2(
@@ -168,34 +206,56 @@ async function preencherServico(page, config, cliente, servico) {
   );
   await page.waitForTimeout(AGUARDA_WIDGET_MS);
 
-  await marcarRadio(page, 'ServicoPrestado.HaExportacaoImunidadeNaoIncidencia', '0');
+  if (cliente.tipo === 'internacional') {
+    await marcarRadio(page, 'ServicoPrestado.HaExportacaoImunidadeNaoIncidencia', '1');
+    await page.waitForTimeout(AGUARDA_EXPORTACAO_MS);
+
+    await selecionarChosen(page, 'ServicoPrestado_MotivoNaoTributacao', EXPORTACAO_MOTIVO_NAO_TRIBUTACAO);
+    await page.waitForTimeout(AGUARDA_MOTIVO_NAO_TRIBUTACAO_MS);
+
+    await selecionarChosen(page, 'ServicoPrestado_CodigoPaisResultado', cliente.endereco.pais);
+    await selecionarChosen(page, 'ServicoPrestado_CodigoNBS', EXPORTACAO_CODIGO_NBS);
+  } else {
+    await marcarRadio(page, 'ServicoPrestado.HaExportacaoImunidadeNaoIncidencia', '0');
+  }
 
   await page.fill('#ServicoPrestado_Descricao', servico.descricao);
   await page.locator('#ServicoPrestado_Descricao').blur();
+
+  if (cliente.tipo === 'internacional') {
+    await selecionarChosen(page, 'ComercioExterior_ModoPrestacao', EXPORTACAO_MODO_PRESTACAO);
+    await selecionarChosen(page, 'ComercioExterior_VinculoPrestacao', EXPORTACAO_VINCULO_PRESTACAO);
+    await page.fill('#ComercioExterior_TipoMoeda', servico.moeda);
+    await page.fill('#ComercioExterior_ValorServicoMoedaEstrangeira', paraMoeda(servico.valorEstrangeiro));
+    await selecionarChosen(page, 'ComercioExterior_MecanismoApoioPrestador', EXPORTACAO_MECANISMO_APOIO);
+    await selecionarChosen(page, 'ComercioExterior_MecanismoApoioTomador', EXPORTACAO_MECANISMO_APOIO);
+    await selecionarChosen(page, 'ComercioExterior_MovimentacaoTempBens', EXPORTACAO_MOVIMENTACAO_BENS);
+    await marcarRadio(page, 'ComercioExterior.CompartilharComMDIC', '0');
+  }
 
   await avancar(page, 'Etapa Serviço');
 }
 
 // Etapa "Tributação": valor do serviço, respostas de suspensão/retenção/benefício
-// municipal do ISSQN (sempre Não), PIS/COFINS e valores aproximados dos tributos.
+// municipal do ISSQN, PIS/COFINS e valores aproximados dos tributos.
 // A alíquota do ISSQN é calculada automaticamente pelo site a partir do código de
 // tributação nacional - não é informada manualmente.
 //
-// Só implementado para clientes nacionais - ver preencherServico.
+// Para exportação de serviço (clientes internacionais) os três radios de
+// suspensão/retenção/benefício do ISSQN já vêm marcados "Não" e desabilitados
+// pelo próprio site (o ISSQN não incide sobre exportação) - por isso só clicamos
+// neles se ainda não estiverem marcados. O restante da etapa é idêntico ao nacional.
 async function preencherTributacao(page, config, cliente, servico) {
-  if (cliente.tipo === 'internacional') {
-    throw new Error(
-      'Etapa Tributação ainda não implementada para clientes internacionais (fluxo não validado ao vivo).'
-    );
-  }
-
   await page.fill('#Valores_ValorServico', paraMoeda(servico.valor));
   await page.locator('#Valores_ValorServico').blur();
   await page.waitForTimeout(1000);
 
-  await marcarRadio(page, 'ISSQN.HaSuspensao', '0');
-  await marcarRadio(page, 'ISSQN.HaRetencao', '0');
-  await marcarRadio(page, 'ISSQN.HaBeneficioMunicipal', '0');
+  for (const nome of ['ISSQN.HaSuspensao', 'ISSQN.HaRetencao', 'ISSQN.HaBeneficioMunicipal']) {
+    const jaMarcado = await page.locator(`input[name="${nome}"][value="0"]`).isChecked();
+    if (!jaMarcado) {
+      await marcarRadio(page, nome, '0');
+    }
+  }
   await page.waitForTimeout(AGUARDA_RADIOS_TRIBUTACAO_MS);
 
   await selecionarChosen(page, 'TributacaoFederal_PISCofins_SituacaoTributaria', 'Operação Tributável com Alíquota Básica');

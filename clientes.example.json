@@ -15,7 +15,8 @@
       "bairro": "Manhattan",
       "cidade": "New York",
       "codigoPostal": "10001",
-      "estadoProvincia": "NY"
+      "estadoProvincia": "NY",
+      "pais": "Estados Unidos"
     }
   }
 }

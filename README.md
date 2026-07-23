@@ -4,10 +4,11 @@ CLI que emite NFS-e no [Emissor Nacional](https://www.nfse.gov.br/EmissorNaciona
 preenchendo o fluxo "Emissão completa" (Pessoas → Serviço → Tributação → Emitir NFS-e). Você só
 informa o cliente e o valor a cada nota — o resto vem de configuração fixa.
 
-Hoje o fluxo automatizado cobre apenas **clientes nacionais** (CPF/CNPJ brasileiro). O fluxo para
-tomadores internacionais ainda não foi validado ao vivo — tentar emitir para um cliente com
-`"tipo": "internacional"` falha explicitamente na etapa de Serviço, antes de qualquer submissão,
-em vez de preencher a Tributação com dados incorretos.
+O fluxo cobre tanto **clientes nacionais** (CPF/CNPJ brasileiro) quanto **clientes internacionais**
+(tomador no exterior). Para internacional, a nota é sempre classificada como exportação de serviço,
+com um perfil fixo: sem vínculo societário com o tomador, sem mecanismo de apoio/fomento ao
+Comércio Exterior, sem movimentação de bens e sem compartilhamento com o MDIC. Se algum cliente
+precisar de uma classificação diferente, isso exigiria mudanças no código (`src/wizard.js`).
 
 ## Pré-requisitos
 
@@ -33,10 +34,14 @@ em vez de preencher a Tributação com dados incorretos.
      (PIS+COFINS+CSLL).
    - `TRIBUTOS_APROX_FEDERAL` / `TRIBUTOS_APROX_ESTADUAL` / `TRIBUTOS_APROX_MUNICIPAL`: percentuais
      aproximados de tributos (aviso obrigatório ao consumidor).
-   - `ALIQUOTA_INTERNACIONAL`: reservado para quando o fluxo internacional for implementado.
-4. Copie `clientes.example.json` para `clientes.json` e cadastre seus clientes recorrentes. Para
-   clientes nacionais só é preciso `cpfCnpj`, `nome` e `"tipo": "nacional"` — o site preenche nome
-   e endereço automaticamente a partir do CNPJ.
+   - `ALIQUOTA_INTERNACIONAL`: alíquota exibida no resumo para clientes internacionais (a nota em si
+     não tem ISSQN, por ser exportação de serviço).
+4. Copie `clientes.example.json` para `clientes.json` e cadastre seus clientes recorrentes.
+   - Nacional: só é preciso `cpfCnpj`, `nome` e `"tipo": "nacional"` — o site preenche nome e
+     endereço automaticamente a partir do CNPJ.
+   - Internacional: `"tipo": "internacional"` e um objeto `endereco` com `logradouro`, `numero`,
+     `complemento`, `bairro`, `cidade`, `codigoPostal`, `estadoProvincia` e `pais` (nome do país
+     exatamente como aparece no dropdown do portal, ex: `"Estados Unidos"`).
 
 Nenhum dos dois arquivos (`.env`, `clientes.json`) é versionado — ambos têm dados sensíveis
 (credenciais e CPF/CNPJ de terceiros).
@@ -50,10 +55,17 @@ Código de Tributação Nacional e do valor da nota.
 node emitir.js --cliente <id-do-cliente> --valor <valor>
 ```
 
-Exemplo:
+Exemplo (cliente nacional):
 
 ```
 node emitir.js --cliente acme --valor 1500.00
+```
+
+Para clientes internacionais, também informe `--valor-estrangeiro` (valor na moeda do tomador) e
+`--moeda` (código numérico ISO 4217, ex: `840` para USD, `978` para EUR):
+
+```
+node emitir.js --cliente acme-intl --valor 1500.00 --valor-estrangeiro 300.00 --moeda 840
 ```
 
 O bot loga sozinho, preenche as três etapas do formulário e, antes de emitir, mostra um resumo no
@@ -62,6 +74,6 @@ confirmar digitando `s`.**
 
 ## Erros
 
-Qualquer falha (cliente não encontrado, sessão expirada, campo rejeitado pelo site, cliente
-internacional) aborta sem emitir nada. Se o navegador já tinha sido aberto, um screenshot do
-estado no momento do erro é salvo em `debug/` para diagnóstico.
+Qualquer falha (cliente não encontrado, sessão expirada, campo rejeitado pelo site) aborta sem
+emitir nada. Se o navegador já tinha sido aberto, um screenshot do estado no momento do erro é
+salvo em `debug/` para diagnóstico.

@@ -17,9 +17,14 @@ async function main() {
   const config = loadEnvConfig(process.env);
   const clientes = loadClientes(path.join(__dirname, 'clientes.json'));
 
-  const { clienteId, valor } = parseCliArgs(process.argv.slice(2));
+  const { clienteId, valor, valorEstrangeiro, moeda } = parseCliArgs(process.argv.slice(2));
   const cliente = getCliente(clientes, clienteId);
-  const servico = montarServico({ config, cliente, valor });
+  if (cliente.tipo === 'internacional' && (valorEstrangeiro === undefined || !moeda)) {
+    throw new Error(
+      'Cliente internacional requer --valor-estrangeiro e --moeda (ex: --valor-estrangeiro 100.00 --moeda 840 para USD)'
+    );
+  }
+  const servico = montarServico({ config, cliente, valor, valorEstrangeiro, moeda });
 
   const browser = await chromium.launch({ headless: true });
 

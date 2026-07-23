@@ -9,7 +9,7 @@ function montarDescricao(template, data = new Date()) {
     .replace('{ANO}', String(data.getFullYear()));
 }
 
-function montarServico({ config, cliente, valor, data }) {
+function montarServico({ config, cliente, valor, valorEstrangeiro, moeda, data }) {
   if (typeof valor !== 'number' || !Number.isFinite(valor) || valor <= 0) {
     throw new Error(`Valor inválido: "${valor}". Informe um número maior que zero.`);
   }
@@ -20,11 +20,18 @@ function montarServico({ config, cliente, valor, data }) {
   // usamos o valor fixo configurado.
   const aliquota = cliente.tipo === 'internacional' ? config.aliquotaInternacional : null;
 
-  return {
+  const servico = {
     descricao: montarDescricao(config.servicoDescricao, data),
     valor,
     aliquota,
   };
+
+  if (cliente.tipo === 'internacional') {
+    servico.valorEstrangeiro = valorEstrangeiro;
+    servico.moeda = moeda;
+  }
+
+  return servico;
 }
 
 module.exports = { montarServico, montarDescricao };

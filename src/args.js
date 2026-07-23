@@ -6,6 +6,8 @@ function parseCliArgs(argv) {
     options: {
       cliente: { type: 'string' },
       valor: { type: 'string' },
+      'valor-estrangeiro': { type: 'string' },
+      moeda: { type: 'string' },
     },
     strict: false,
   });
@@ -23,7 +25,23 @@ function parseCliArgs(argv) {
     throw new Error(`--valor inválido: "${values.valor}". Use um número maior que zero, ex: 1500.00`);
   }
 
-  return { clienteId: values.cliente, valor };
+  let valorEstrangeiro;
+  if (values['valor-estrangeiro'] !== undefined) {
+    valorEstrangeiro = Number(values['valor-estrangeiro'].replace(',', '.'));
+    if (!Number.isFinite(valorEstrangeiro) || valorEstrangeiro <= 0) {
+      throw new Error(
+        `--valor-estrangeiro inválido: "${values['valor-estrangeiro']}". Use um número maior que zero, ex: 100.00`
+      );
+    }
+  }
+
+  if (values.moeda !== undefined && !/^\d{3}$/.test(values.moeda)) {
+    throw new Error(
+      `--moeda inválida: "${values.moeda}". Use o código numérico ISO 4217 com 3 dígitos, ex: 840 para USD`
+    );
+  }
+
+  return { clienteId: values.cliente, valor, valorEstrangeiro, moeda: values.moeda };
 }
 
 module.exports = { parseCliArgs };
