@@ -18,33 +18,36 @@ async function main() {
   const servico = montarServico({ config, cliente, valor });
 
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
-  const page = await context.newPage();
 
   try {
-    await login(page, config);
-    await preencherTomador(page, cliente);
-    await preencherServico(page, config, cliente, servico);
-    await preencherTributacao(page, config, cliente, servico);
+    const context = await browser.newContext();
+    const page = await context.newPage();
 
-    const screenshotPath = path.join(__dirname, 'debug', `revisao-${Date.now()}.png`);
-    await page.screenshot({ path: screenshotPath, fullPage: true });
+    try {
+      await login(page, config);
+      await preencherTomador(page, cliente);
+      await preencherServico(page, config, cliente, servico);
+      await preencherTributacao(page, config, cliente, servico);
 
-    const confirmado = await confirmarEmissao({ cliente, servico, screenshotPath });
-    if (!confirmado) {
-      console.log('Emissão cancelada. Nada foi enviado.');
-      return;
+      const screenshotPath = path.join(__dirname, 'debug', `revisao-${Date.now()}.png`);
+      await page.screenshot({ path: screenshotPath, fullPage: true });
+
+      const confirmado = await confirmarEmissao({ cliente, servico, screenshotPath });
+      if (!confirmado) {
+        console.log('Emissão cancelada. Nada foi enviado.');
+        return;
+      }
+
+      await page.click('button:has-text("Emitir NFS-e")');
+      await page.waitForLoadState('networkidle');
+      console.log('NFS-e emitida. URL final:', page.url());
+    } catch (err) {
+      const debugPath = path.join(__dirname, 'debug', `erro-${Date.now()}.png`);
+      await page.screenshot({ path: debugPath, fullPage: true }).catch(() => {});
+      console.error(`Erro: ${err.message}`);
+      console.error(`Screenshot salvo em: ${debugPath}`);
+      process.exitCode = 1;
     }
-
-    await page.click('button:has-text("Emitir NFS-e")');
-    await page.waitForLoadState('networkidle');
-    console.log('NFS-e emitida. URL final:', page.url());
-  } catch (err) {
-    const debugPath = path.join(__dirname, 'debug', `erro-${Date.now()}.png`);
-    await page.screenshot({ path: debugPath, fullPage: true }).catch(() => {});
-    console.error(`Erro: ${err.message}`);
-    console.error(`Screenshot salvo em: ${debugPath}`);
-    process.exitCode = 1;
   } finally {
     await browser.close();
   }
