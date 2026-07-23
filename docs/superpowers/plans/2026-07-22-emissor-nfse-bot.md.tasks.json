@@ -59,17 +59,17 @@
     {
       "id": 9,
       "subject": "Task 9: CLI orchestration (emitir.js)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [2, 3, 4, 7, 8],
       "description": "**Goal:** Wire every module into the entry point, with error handling that always saves a debug screenshot on failure and never submits without confirmation.\n\n**Files:**\n- Create: emitir.js, debug/.gitkeep\n\n**Acceptance Criteria:**\n- [ ] Nonexistent --cliente fails fast before any browser opens\n- [ ] Valid run opens browser, fills both steps, shows summary+screenshot, only submits after 's'\n- [ ] Non-'s' response aborts without clicking final submit\n- [ ] Any exception saves a debug screenshot and exits code 1\n\n**Verify:** Manual end-to-end live run (see plan Task 9 Step 3) — first full pipeline run, confirm final button text (assumed \"Emitir\", unverified) before trusting the click.\n\n```json:metadata\n{\"files\": [\"emitir.js\", \"debug/.gitkeep\"], \"verifyCommand\": \"manual end-to-end live run, see plan Task 9 Step 3\", \"acceptanceCriteria\": [\"fails fast on bad cliente id\", \"full pipeline runs and stops at confirmation\", \"abort path never submits\", \"errors always save debug screenshot\"]}\n```"
     },
     {
       "id": 10,
       "subject": "Task 10: README",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [9],
       "description": "**Goal:** Document setup and usage so the tool is usable without re-reading the design spec.\n\n**Files:**\n- Modify: README.md\n\n**Acceptance Criteria:**\n- [ ] Covers prerequisites, .env setup, clientes.json setup, how to run, what confirmation looks like\n\n**Verify:** Manual read-through from a clean checkout\n\n```json:metadata\n{\"files\": [\"README.md\"], \"verifyCommand\": \"manual read-through\", \"acceptanceCriteria\": [\"setup, usage, and error-handling documented\"]}\n```"
     }
   ],
-  "lastUpdated": "2026-07-23T00:00:00Z"
+  "lastUpdated": "2026-07-23T01:00:00Z"
 }
