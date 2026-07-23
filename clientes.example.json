@@ -1,0 +1,27 @@
+{
+  "acme": {
+    "cpfCnpj": "00000000000191",
+    "nome": "Acme Ltda",
+    "tipo": "nacional",
+    "endereco": {
+      "cep": "70040010",
+      "numero": "1",
+      "complemento": ""
+    }
+  },
+  "acme-intl": {
+    "cpfCnpj": "N/A",
+    "nome": "Acme International Inc",
+    "tipo": "internacional",
+    "endereco": {
+      "logradouro": "5th Avenue",
+      "numero": "100",
+      "complemento": "",
+      "bairro": "Manhattan",
+      "cidade": "New York",
+      "codigoPostal": "10001",
+      "estadoProvincia": "NY",
+      "pais": "Estados Unidos"
+    }
+  }
+}

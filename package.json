@@ -1,0 +1,14 @@
+{
+  "name": "emissor-nfse-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CLI para emitir NFS-e no Emissor Nacional via Playwright",
+  "main": "emitir.js",
+  "scripts": {
+    "test": "node --test test/",
+    "emitir": "node emitir.js"
+  },
+  "dependencies": {
+    "playwright": "^1.61.1"
+  }
+}
