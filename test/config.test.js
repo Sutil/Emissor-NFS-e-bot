@@ -30,6 +30,22 @@ test('loadEnvConfig throws listing missing vars', () => {
   );
 });
 
+test('loadEnvConfig throws for non-numeric aliquota nacional', () => {
+  const env = {
+    NFSE_LOGIN: '123', NFSE_SENHA: 'x', SERVICO_CODIGO: '0000',
+    SERVICO_DESCRICAO: 'x', ALIQUOTA_NACIONAL: 'abc', ALIQUOTA_INTERNACIONAL: '0',
+  };
+  assert.throws(() => loadEnvConfig(env), /ALIQUOTA_NACIONAL inválida/);
+});
+
+test('loadEnvConfig throws for non-numeric aliquota internacional', () => {
+  const env = {
+    NFSE_LOGIN: '123', NFSE_SENHA: 'x', SERVICO_CODIGO: '0000',
+    SERVICO_DESCRICAO: 'x', ALIQUOTA_NACIONAL: '2', ALIQUOTA_INTERNACIONAL: 'xyz',
+  };
+  assert.throws(() => loadEnvConfig(env), /ALIQUOTA_INTERNACIONAL inválida/);
+});
+
 function writeTempJson(content) {
   const file = path.join(os.tmpdir(), `clientes-test-${Date.now()}-${Math.random()}.json`);
   fs.writeFileSync(file, content);
@@ -52,6 +68,14 @@ test('loadClientes throws for missing file', () => {
 test('loadClientes throws for invalid JSON', () => {
   const file = writeTempJson('{ isso nao e json');
   assert.throws(() => loadClientes(file), /JSON inválido/);
+  fs.unlinkSync(file);
+});
+
+test('loadClientes throws for missing nome', () => {
+  const file = writeTempJson(JSON.stringify({
+    acme: { cpfCnpj: '123', tipo: 'nacional' },
+  }));
+  assert.throws(() => loadClientes(file), /está sem cpfCnpj ou nome/);
   fs.unlinkSync(file);
 });
 

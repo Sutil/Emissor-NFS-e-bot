@@ -14,13 +14,21 @@ function loadEnvConfig(env = process.env) {
   if (missing.length > 0) {
     throw new Error(`Variáveis de ambiente faltando no .env: ${missing.join(', ')}`);
   }
+  const aliquotaNacional = Number(env.ALIQUOTA_NACIONAL);
+  const aliquotaInternacional = Number(env.ALIQUOTA_INTERNACIONAL);
+  if (!Number.isFinite(aliquotaNacional)) {
+    throw new Error(`ALIQUOTA_NACIONAL inválida: "${env.ALIQUOTA_NACIONAL}"`);
+  }
+  if (!Number.isFinite(aliquotaInternacional)) {
+    throw new Error(`ALIQUOTA_INTERNACIONAL inválida: "${env.ALIQUOTA_INTERNACIONAL}"`);
+  }
   return {
     login: env.NFSE_LOGIN,
     senha: env.NFSE_SENHA,
     servicoCodigo: env.SERVICO_CODIGO,
     servicoDescricao: env.SERVICO_DESCRICAO,
-    aliquotaNacional: Number(env.ALIQUOTA_NACIONAL),
-    aliquotaInternacional: Number(env.ALIQUOTA_INTERNACIONAL),
+    aliquotaNacional,
+    aliquotaInternacional,
   };
 }
 
