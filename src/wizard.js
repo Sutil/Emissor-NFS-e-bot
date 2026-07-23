@@ -1,5 +1,15 @@
 const EMISSAO_COMPLETA_URL = 'https://www.nfse.gov.br/EmissorNacional/DPS/Pessoas';
 
+// Tempos de espera empiricos, necessarios porque varios campos deste
+// formulario disparam lookups/validacoes assincronas sem nenhum sinal de
+// "carregando" que o Playwright possa aguardar diretamente.
+const AGUARDA_RADIO_MS = 300;
+const AGUARDA_LOOKUP_CNPJ_MS = 4000;
+const AGUARDA_WIDGET_MS = 500;
+const AGUARDA_BUSCA_SELECT2_MS = 1200;
+const AGUARDA_RADIOS_TRIBUTACAO_MS = 1500;
+const AGUARDA_AVANCAR_MS = 500;
+
 function hojeFormatado() {
   const hoje = new Date();
   const dia = String(hoje.getDate()).padStart(2, '0');
@@ -11,15 +21,15 @@ function paraMoeda(valor) {
   return valor.toFixed(2).replace('.', ',');
 }
 
-async function clicarErro(page, erro, contexto) {
-  const mensagens = await page.$$eval(
+// Assume-se que qualquer mensagem com uma dessas classes visiveis na pagina
+// significa que o formulario rejeitou o que foi preenchido. Verificado ao
+// vivo em varias execucoes; se o site passar a usar essas classes para outro
+// tipo de aviso permanente, isso passaria a bloquear o fluxo incorretamente.
+async function lerErrosValidacao(page) {
+  return page.$$eval(
     '.field-validation-error, .alert-danger, .text-danger',
     (els) => els.map((e) => e.textContent.trim()).filter(Boolean)
   );
-  if (mensagens.length > 0) {
-    throw new Error(`${contexto}: formulário rejeitado pelo site: ${mensagens.join('; ')}`);
-  }
-  throw erro;
 }
 
 // Widget "Select2": input real fica com display:none, um <span class="select2-container">
@@ -28,7 +38,7 @@ async function clicarErro(page, erro, contexto) {
 async function selecionarSelect2(page, selectId, textoBusca, textoOpcao) {
   await page.locator(`#${selectId}`).locator('xpath=following-sibling::span[contains(@class,"select2-container")]').first().click();
   await page.locator('.select2-search__field').fill(textoBusca);
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(AGUARDA_BUSCA_SELECT2_MS);
   const opcao = page.locator('.select2-results__option', { hasText: textoOpcao });
   if ((await opcao.count()) === 0) {
     throw new Error(`Nenhuma opção encontrada em #${selectId} buscando "${textoBusca}" (esperado: "${textoOpcao}")`);
@@ -75,14 +85,15 @@ async function avancar(page, contexto) {
   try {
     await botao.click({ timeout: 10000 });
   } catch (err) {
-    await clicarErro(page, err, contexto);
+    const mensagens = await lerErrosValidacao(page);
+    if (mensagens.length > 0) {
+      throw new Error(`${contexto}: formulário rejeitado pelo site: ${mensagens.join('; ')}`);
+    }
+    throw new Error(`${contexto}: não foi possível clicar em "Avançar": ${err.message}`);
   }
   await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(500);
-  const erros = await page.$$eval(
-    '.field-validation-error, .alert-danger, .text-danger',
-    (els) => els.map((e) => e.textContent.trim()).filter(Boolean)
-  );
+  await page.waitForTimeout(AGUARDA_AVANCAR_MS);
+  const erros = await lerErrosValidacao(page);
   if (erros.length > 0) {
     throw new Error(`${contexto}: formulário rejeitado pelo site: ${erros.join('; ')}`);
   }
@@ -112,11 +123,11 @@ async function preencherTomador(page, cliente) {
     }
   } else {
     await marcarRadio(page, 'Tomador.LocalDomicilio', '1');
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
     await page.fill('#Tomador_Inscricao', cliente.cpfCnpj);
     await page.locator('#Tomador_Inscricao').blur();
     // Aguarda o lookup automático (nome + endereço) que o site faz a partir do CNPJ.
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(AGUARDA_LOOKUP_CNPJ_MS);
     const nomePreenchido = await page.inputValue('#Tomador_Nome');
     if (!nomePreenchido) {
       throw new Error(
@@ -130,14 +141,24 @@ async function preencherTomador(page, cliente) {
 
 // Etapa "Serviço": município de prestação, código de tributação nacional,
 // se há exportação/imunidade (sempre Não neste fluxo) e a descrição do serviço.
-async function preencherServico(page, config, servico) {
+//
+// Só implementado para clientes nacionais - o fluxo internacional (que
+// provavelmente exige responder "Sim" para exportação de serviço, entre
+// outras diferenças) ainda não foi validado ao vivo.
+async function preencherServico(page, config, cliente, servico) {
+  if (cliente.tipo === 'internacional') {
+    throw new Error(
+      'Etapa Serviço ainda não implementada para clientes internacionais (fluxo não validado ao vivo).'
+    );
+  }
+
   await selecionarSelect2(
     page,
     'LocalPrestacao_CodigoMunicipioPrestacao',
     config.municipioPrestacaoBusca,
     config.municipioPrestacaoNome
   );
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
 
   await selecionarSelect2(
     page,
@@ -145,7 +166,7 @@ async function preencherServico(page, config, servico) {
     config.codigoTributacaoBusca,
     config.codigoTributacaoNome
   );
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
 
   await marcarRadio(page, 'ServicoPrestado.HaExportacaoImunidadeNaoIncidencia', '0');
 
@@ -159,7 +180,15 @@ async function preencherServico(page, config, servico) {
 // municipal do ISSQN (sempre Não), PIS/COFINS e valores aproximados dos tributos.
 // A alíquota do ISSQN é calculada automaticamente pelo site a partir do código de
 // tributação nacional - não é informada manualmente.
-async function preencherTributacao(page, config, servico) {
+//
+// Só implementado para clientes nacionais - ver preencherServico.
+async function preencherTributacao(page, config, cliente, servico) {
+  if (cliente.tipo === 'internacional') {
+    throw new Error(
+      'Etapa Tributação ainda não implementada para clientes internacionais (fluxo não validado ao vivo).'
+    );
+  }
+
   await page.fill('#Valores_ValorServico', paraMoeda(servico.valor));
   await page.locator('#Valores_ValorServico').blur();
   await page.waitForTimeout(1000);
@@ -167,21 +196,21 @@ async function preencherTributacao(page, config, servico) {
   await marcarRadio(page, 'ISSQN.HaSuspensao', '0');
   await marcarRadio(page, 'ISSQN.HaRetencao', '0');
   await marcarRadio(page, 'ISSQN.HaBeneficioMunicipal', '0');
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(AGUARDA_RADIOS_TRIBUTACAO_MS);
 
   await selecionarChosen(page, 'TributacaoFederal_PISCofins_SituacaoTributaria', 'Operação Tributável com Alíquota Básica');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
 
   await page.fill('#TributacaoFederal_PISCofins_AliquotaPIS', paraMoeda(config.pisAliquota));
   await page.locator('#TributacaoFederal_PISCofins_AliquotaPIS').blur();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
 
   await page.fill('#TributacaoFederal_PISCofins_AliquotaCOFINS', paraMoeda(config.cofinsAliquota));
   await page.locator('#TributacaoFederal_PISCofins_AliquotaCOFINS').blur();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
 
   await selecionarChosen(page, 'TributacaoFederal_PISCofins_TipoRetencao', 'PIS/COFINS/CSLL Retidos');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
 
   const irrf = servico.valor * (config.irrfPercentual / 100);
   const contribuicoesSociais = servico.valor * (config.contribuicoesSociaisPercentual / 100);
@@ -197,7 +226,7 @@ async function preencherTributacao(page, config, servico) {
     throw new Error('Opção "Configurar os valores percentuais correspondentes" não encontrada');
   }
   await opcaoPercentual.first().click({ timeout: 10000 });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
   await page.fill('#ValorTributos_PercentualTotalFederal', paraMoeda(config.tributosAproxFederal));
   await page.fill('#ValorTributos_PercentualTotalEstadual', paraMoeda(config.tributosAproxEstadual));
   await page.fill('#ValorTributos_PercentualTotalMunicipal', paraMoeda(config.tributosAproxMunicipal));
