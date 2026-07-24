@@ -4,69 +4,69 @@
     {
       "id": 1,
       "subject": "Task 1: Helpers de DOM compartilhados",
-      "status": "pending",
+      "status": "completed",
       "description": "**Goal:** Extrair para `src/emitir/dom-helpers.js` todas as funções de interação com Playwright que não variam por tipo de cliente (Select2, Chosen, radios, avançar, formatação), sem nenhuma mudança de comportamento.\n\n**Files:**\n- Create: `src/emitir/dom-helpers.js`\n- Test: `test/emitir/dom-helpers.test.js`\n\n**Acceptance Criteria:**\n- [ ] `paraMoeda` e `hojeFormatado` continuam se comportando exatamente como em `src/wizard.js` hoje.\n- [ ] `selecionarSelect2`, `selecionarChosen`, `marcarRadio`, `avancar`, `lerErrosValidacao` exportados com mesma assinatura/comportamento.\n\n**Verify:** `node --test test/emitir/dom-helpers.test.js` → 2 testes passam.\n\n```json:metadata\n{\"files\": [\"src/emitir/dom-helpers.js\", \"test/emitir/dom-helpers.test.js\"], \"verifyCommand\": \"node --test test/emitir/dom-helpers.test.js\", \"acceptanceCriteria\": [\"paraMoeda/hojeFormatado identicos ao atual\", \"selecionarSelect2/selecionarChosen/marcarRadio/avancar/lerErrosValidacao exportados\"]}\n```"
     },
     {
       "id": 2,
       "subject": "Task 2: Classe base Emitir",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [1],
       "description": "**Goal:** Definir o contrato comum (construtor + três métodos que lançam erro se não sobrescritos).\n\n**Files:**\n- Create: `src/emitir/Emitir.js`\n- Test: `test/emitir/Emitir.test.js`\n\n**Acceptance Criteria:**\n- [ ] Construtor guarda `config`, `cliente`, `servico`.\n- [ ] `preencherTomador`/`preencherServico`/`preencherTributacao` lançam erro nomeando a classe quando não sobrescritos.\n\n**Verify:** `node --test test/emitir/Emitir.test.js` → 4 testes passam.\n\n```json:metadata\n{\"files\": [\"src/emitir/Emitir.js\", \"test/emitir/Emitir.test.js\"], \"verifyCommand\": \"node --test test/emitir/Emitir.test.js\", \"acceptanceCriteria\": [\"construtor guarda config/cliente/servico\", \"3 metodos lancam erro se nao sobrescritos\"]}\n```"
     },
     {
       "id": 3,
       "subject": "Task 3: Fluxos compartilhados (nacional PJ + PF)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [1],
       "description": "**Goal:** Extrair para `src/emitir/fluxos-compartilhados.js` a lógica de Tomador/Serviço/Tributação idêntica entre nacional PJ e PF, parametrizando o tipo de retenção. Corrige bug do `paraMoeda()` faltando em `PercentualTotalFederal`.\n\n**Files:**\n- Create: `src/emitir/fluxos-compartilhados.js`\n\n**Acceptance Criteria:**\n- [ ] `preencherTomadorNacional` reproduz o fluxo atual (sem mudanças).\n- [ ] `preencherServicoNacional` reproduz o fluxo atual sem o passo de País (removido, confirmado ao vivo).\n- [ ] `preencherTributacaoNacional` aceita `{ tipoRetencao }`.\n- [ ] `PercentualTotalFederal` usa `paraMoeda()` (bug fix).\n- [ ] `montarServicoNacional` reproduz a validação/descrição atuais.\n\n**Verify:** Sem teste de unidade dedicado (depende de Playwright) - validado indiretamente pelas Tasks 4/5 e ao vivo na Task 11.\n\n```json:metadata\n{\"files\": [\"src/emitir/fluxos-compartilhados.js\"], \"verifyCommand\": \"\", \"acceptanceCriteria\": [\"Tomador/Servico nacional identicos ao atual\", \"Tributacao parametrizada por tipoRetencao\", \"bug paraMoeda() corrigido\"]}\n```"
     },
     {
       "id": 4,
       "subject": "Task 4: EmitirNacional",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [2, 3],
       "description": "**Goal:** Classe para clientes nacionais PJ, usando fluxos compartilhados com `tipoRetencao = 'PIS/COFINS/CSLL Retidos'`.\n\n**Files:**\n- Create: `src/emitir/EmitirNacional.js`\n- Test: `test/emitir/EmitirNacional.test.js`\n\n**Acceptance Criteria:**\n- [ ] `montarServico({config, valor, data})` retorna mesmo objeto que `montarServico` fazia para `tipo: 'nacional'`.\n- [ ] Instância é `instanceof Emitir`.\n\n**Verify:** `node --test test/emitir/EmitirNacional.test.js` → 3 testes passam.\n\n```json:metadata\n{\"files\": [\"src/emitir/EmitirNacional.js\", \"test/emitir/EmitirNacional.test.js\"], \"verifyCommand\": \"node --test test/emitir/EmitirNacional.test.js\", \"acceptanceCriteria\": [\"montarServico identico ao antigo nacional\", \"instanceof Emitir\"]}\n```"
     },
     {
       "id": 5,
       "subject": "Task 5: EmitirNacionalParaPF",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [2, 3],
       "description": "**Goal:** Classe para clientes nacionais PF - mesmos fluxos de Tomador/Serviço de EmitirNacional, com `tipoRetencao = 'PIS/COFINS/CSLL Não Retidos'` na Tributação.\n\n**Files:**\n- Create: `src/emitir/EmitirNacionalParaPF.js`\n- Test: `test/emitir/EmitirNacionalParaPF.test.js`\n\n**Acceptance Criteria:**\n- [ ] `montarServico` se comporta igual ao de EmitirNacional.\n- [ ] `preencherTributacao` usa `tipoRetencao: 'PIS/COFINS/CSLL Não Retidos'`.\n\n**Verify:** `node --test test/emitir/EmitirNacionalParaPF.test.js` → 3 testes passam.\n\n```json:metadata\n{\"files\": [\"src/emitir/EmitirNacionalParaPF.js\", \"test/emitir/EmitirNacionalParaPF.test.js\"], \"verifyCommand\": \"node --test test/emitir/EmitirNacionalParaPF.test.js\", \"acceptanceCriteria\": [\"montarServico igual ao nacional\", \"tipoRetencao Nao Retido\"]}\n```"
     },
     {
       "id": 6,
       "subject": "Task 6: EmitirInternacional",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [1, 2],
       "description": "**Goal:** Classe dedicada para clientes internacionais, com implementação própria de Tomador/Serviço/Tributação, incluindo código de tributação e Código Complementar Municipal próprios.\n\n**Files:**\n- Create: `src/emitir/EmitirInternacional.js`\n- Test: `test/emitir/EmitirInternacional.test.js`\n\n**Acceptance Criteria:**\n- [ ] `preencherServico` usa `codigoTributacaoBuscaInternacional`/`NomeInternacional` + seleciona Código Complementar Municipal via Chosen.\n- [ ] Não seleciona País explicitamente (removido).\n- [ ] `EXPORTACAO_MODO_PRESTACAO = 'Consumo no Exterior'`.\n- [ ] `preencherTributacao` usa 'Operação sem Incidência da Contribuição', não preenche PIS/COFINS/IRRF/CSLL, usa 'PIS/COFINS/CSLL Não Retidos', `PercentualTotalFederal=aliquotaInternacional`, `PercentualTotalMunicipal='0'`.\n- [ ] `montarServico` usa `config.servicoDescricaoInternacional` + `{INVOICE}`.\n\n**Verify:** `node --test test/emitir/EmitirInternacional.test.js` → 4 testes passam.\n\n```json:metadata\n{\"files\": [\"src/emitir/EmitirInternacional.js\", \"test/emitir/EmitirInternacional.test.js\"], \"verifyCommand\": \"node --test test/emitir/EmitirInternacional.test.js\", \"acceptanceCriteria\": [\"codigo tributacao/complementar municipal internacional\", \"sem selecao de Pais explicita\", \"Tributacao dedicada sem PIS/COFINS/IRRF/CSLL\", \"montarServico usa SERVICO_DESCRICAO_INTERNACIONAL\"]}\n```"
     },
     {
       "id": 7,
       "subject": "Task 7: Factory (resolverClasse/criarEmitir)",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [4, 5, 6],
       "description": "**Goal:** Resolver a classe certa a partir de `cliente.tipo` e instanciar.\n\n**Files:**\n- Create: `src/emitir/factory.js`\n- Test: `test/emitir/factory.test.js`\n\n**Acceptance Criteria:**\n- [ ] `resolverClasse` mapeia 'nacional'/'nacional_pf'/'internacional' para a classe certa.\n- [ ] Lança erro claro para tipo desconhecido.\n- [ ] `criarEmitir` retorna instância correta.\n\n**Verify:** `node --test test/emitir/factory.test.js` → 3 testes passam.\n\n```json:metadata\n{\"files\": [\"src/emitir/factory.js\", \"test/emitir/factory.test.js\"], \"verifyCommand\": \"node --test test/emitir/factory.test.js\", \"acceptanceCriteria\": [\"mapeamento correto dos 3 tipos\", \"erro para tipo desconhecido\"]}\n```"
     },
     {
       "id": 8,
       "subject": "Task 8: config.js aceita nacional_pf e novas env vars obrigatórias",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [7],
       "description": "**Goal:** Aceitar `\"tipo\": \"nacional_pf\"` e exigir as variáveis internacionais que hoje já são lidas mas não validadas.\n\n**Files:**\n- Modify: `src/config.js`\n- Modify: `test/config.test.js`\n\n**Acceptance Criteria:**\n- [ ] `loadClientes` aceita `tipo: \"nacional_pf\"`.\n- [ ] `loadEnvConfig` exige `CODIGO_TRIBUTACAO_BUSCA_INTERNACIONAL`, `CODIGO_TRIBUTACAO_NOME_INTERNACIONAL`, `CODIGO_COMPLEMENTAR_MUNICIPAL_BUSCA_INTERNACIONAL`, `CODIGO_COMPLEMENTAR_MUNICIPAL_NOME_INTERNACIONAL`, `SERVICO_DESCRICAO_INTERNACIONAL`.\n\n**Verify:** `node --test test/config.test.js` → 11 testes passam.\n\n```json:metadata\n{\"files\": [\"src/config.js\", \"test/config.test.js\"], \"verifyCommand\": \"node --test test/config.test.js\", \"acceptanceCriteria\": [\"nacional_pf aceito\", \"novas env vars obrigatorias validadas\"]}\n```"
     },
     {
       "id": 9,
       "subject": "Task 9: Atualizar emitir.js, .env.example, clientes.example.json",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [8],
       "description": "**Goal:** Trocar imports de wizard.js/servico.js pela factory, usar `#btnProsseguir` para o clique final, completar exemplos.\n\n**Files:**\n- Modify: `emitir.js`\n- Modify: `.env.example`\n- Modify: `clientes.example.json`\n\n**Acceptance Criteria:**\n- [ ] `emitir.js` não importa mais `./src/wizard` nem `./src/servico`.\n- [ ] Usa `resolverClasse`/`Classe.montarServico`/`criarEmitir`.\n- [ ] `.env.example` inclui `CODIGO_TRIBUTACAO_BUSCA_INTERNACIONAL`/`NOME_INTERNACIONAL`.\n- [ ] `clientes.example.json` tem exemplo `nacional_pf`.\n\n**Verify:** `node -e \"require('./emitir.js')\"` sem erro de módulo.\n\n```json:metadata\n{\"files\": [\"emitir.js\", \".env.example\", \"clientes.example.json\"], \"verifyCommand\": \"node -e \\\"require('./emitir.js')\\\"\", \"acceptanceCriteria\": [\"emitir.js usa factory\", \"env.example completo\", \"exemplo PF em clientes.example.json\"]}\n```"
     },
     {
       "id": 10,
       "subject": "Task 10: Remover código antigo, corrigir descoberta de testes",
-      "status": "pending",
+      "status": "completed",
       "blockedBy": [9],
       "description": "**Goal:** Apagar `src/wizard.js`, `src/servico.js`, `test/servico.test.js`; garantir que `node --test` descobre `test/emitir/`.\n\n**Files:**\n- Delete: `src/wizard.js`, `src/servico.js`, `test/servico.test.js`\n- Modify: `package.json`\n\n**Acceptance Criteria:**\n- [ ] Nenhum arquivo importa mais `./src/wizard` ou `./src/servico`.\n- [ ] `npm test` roda todos os testes, incluindo `test/emitir/`.\n\n**Verify:** `npm test` → todos passam.\n\n```json:metadata\n{\"files\": [\"package.json\"], \"verifyCommand\": \"npm test\", \"acceptanceCriteria\": [\"wizard.js/servico.js removidos\", \"npm test cobre test/emitir/\"]}\n```"
     },
@@ -78,5 +78,5 @@
       "description": "**Goal:** Documentar `nacional_pf` no README e confirmar ao vivo que EmitirInternacional/EmitirNacionalParaPF se comportam como o baseline não commitado (sem mudança de comportamento observável pela extração para classes).\n\n**Files:**\n- Modify: `README.md`\n\n**Acceptance Criteria:**\n- [ ] README menciona `nacional_pf`.\n- [ ] Teste ao vivo de `EmitirInternacional` chega à confirmação sem erro.\n- [ ] Teste ao vivo de `EmitirNacionalParaPF` chega à confirmação sem erro (depende do usuário cadastrar um cliente PF real).\n\n**Verify:** Screenshots em `debug/` sem mensagens de erro de validação.\n\n```json:metadata\n{\"files\": [\"README.md\"], \"verifyCommand\": \"manual: node emitir.js --cliente <id> ... (responder N na confirmacao)\", \"acceptanceCriteria\": [\"README documenta nacional_pf\", \"fluxo internacional valida ao vivo sem erro\", \"fluxo PF valida ao vivo sem erro\"]}\n```"
     }
   ],
-  "lastUpdated": "2026-07-24T13:35:00Z"
+  "lastUpdated": "2026-07-24T16:25:00Z"
 }
