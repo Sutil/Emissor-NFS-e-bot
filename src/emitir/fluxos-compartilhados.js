@@ -129,8 +129,16 @@ async function preencherTributacaoNacional(page, config, servico, { tipoRetencao
   const contribuicoesSociais = servico.valor * (config.contribuicoesSociaisPercentual / 100);
   await page.fill('#TributacaoFederal_ValorIRRF', paraMoeda(irrf));
   await page.locator('#TributacaoFederal_ValorIRRF').blur();
-  await page.fill('#TributacaoFederal_ValorCSLL', paraMoeda(contribuicoesSociais));
-  await page.locator('#TributacaoFederal_ValorCSLL').blur();
+
+  // Quando o tipo de retenção é "Não Retido" (PF), não há PIS/COFINS/CSLL
+  // retido a informar e o próprio site desabilita este campo - tentar
+  // preenchê-lo travaria esperando ele "ficar habilitado". Só preenchemos
+  // quando o site o deixa editável (caso "Retidos", PJ).
+  const csllDesabilitado = await page.locator('#TributacaoFederal_ValorCSLL').isDisabled();
+  if (!csllDesabilitado) {
+    await page.fill('#TributacaoFederal_ValorCSLL', paraMoeda(contribuicoesSociais));
+    await page.locator('#TributacaoFederal_ValorCSLL').blur();
+  }
 
   await marcarRadio(page, 'ValorTributos.TipoValorTributos', '2');
   await page.waitForTimeout(AGUARDA_WIDGET_MS);
