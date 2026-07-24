@@ -8,8 +8,9 @@
     "node": ">=20.12"
   },
   "scripts": {
-    "test": "node --test test/**/*.test.js",
-    "emitir": "node emitir.js"
+    "test": "node --test \"test/**/*.test.js\"",
+    "emitir": "node emitir.js",
+    "debug": "DEBUG=pw:api node emitir.js"
   },
   "dependencies": {
     "playwright": "^1.61.1"
