@@ -8,7 +8,7 @@ O fluxo cobre tanto **clientes nacionais** (CPF/CNPJ brasileiro) quanto **client
 (tomador no exterior). Para internacional, a nota é sempre classificada como exportação de serviço,
 com um perfil fixo: sem vínculo societário com o tomador, sem mecanismo de apoio/fomento ao
 Comércio Exterior, sem movimentação de bens e sem compartilhamento com o MDIC. Se algum cliente
-precisar de uma classificação diferente, isso exigiria mudanças no código (`src/wizard.js`).
+precisar de uma classificação diferente, isso exigiria mudanças no código (`src/emitir/EmitirInternacional.js`).
 
 ## Pré-requisitos
 

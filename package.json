@@ -8,7 +8,7 @@
     "node": ">=20.12"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\"",
+    "test": "node --test test/*.test.js test/emitir/*.test.js",
     "emitir": "node emitir.js",
     "debug": "DEBUG=pw:api node emitir.js"
   },
