@@ -4,6 +4,11 @@
     "nome": "Acme Ltda",
     "tipo": "nacional"
   },
+  "acme-pf": {
+    "cpfCnpj": "000.000.000-00",
+    "nome": "Fulano de Tal",
+    "tipo": "nacional_pf"
+  },
   "acme-intl": {
     "cpfCnpj": "N/A",
     "nome": "Acme International Inc",

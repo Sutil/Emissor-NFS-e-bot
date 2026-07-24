@@ -2,10 +2,9 @@
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { loadEnvConfig, loadClientes, getCliente } = require('./src/config');
-const { montarServico } = require('./src/servico');
 const { parseCliArgs } = require('./src/args');
 const { login } = require('./src/auth');
-const { preencherTomador, preencherServico, preencherTributacao } = require('./src/wizard');
+const { resolverClasse, criarEmitir } = require('./src/emitir/factory');
 const { confirmarEmissao } = require('./src/review');
 
 async function main() {
@@ -24,9 +23,11 @@ async function main() {
       'Cliente internacional requer --valor-estrangeiro, --moeda e --invoice (ex: --valor-estrangeiro 100.00 --moeda 840 --invoice INV-2026-001)'
     );
   }
-  const servico = montarServico({ config, cliente, valor, valorEstrangeiro, moeda, invoice });
+  const Classe = resolverClasse(cliente.tipo);
+  const servico = Classe.montarServico({ config, valor, valorEstrangeiro, moeda, invoice });
+  const emissao = criarEmitir({ config, cliente, servico });
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: false });
 
   try {
     const context = await browser.newContext();
@@ -38,9 +39,9 @@ async function main() {
 
     try {
       await login(page, config);
-      await preencherTomador(page, cliente);
-      await preencherServico(page, config, cliente, servico);
-      await preencherTributacao(page, config, cliente, servico);
+      await emissao.preencherTomador(page);
+      await emissao.preencherServico(page);
+      await emissao.preencherTributacao(page);
 
       const screenshotPath = path.join(__dirname, 'debug', `revisao-${Date.now()}.png`);
       await page.screenshot({ path: screenshotPath, fullPage: true });
@@ -51,13 +52,13 @@ async function main() {
         return;
       }
 
-      await page.locator('button:has-text("Emitir NFS-e"), a:has-text("Emitir NFS-e")').first().click({ timeout: 10000 });
+      await page.locator('#btnProsseguir').first().click({ timeout: 10000 });
       await page.waitForLoadState('networkidle');
 
       // Se o botão "Emitir NFS-e" ainda estiver na tela, a emissão não foi
       // efetivada (ex: um dialog de confirmação foi cancelado) - sem essa
       // checagem o script reportaria sucesso mesmo sem nada ter sido enviado.
-      const aindaNaTelaDeEmissao = await page.locator('button:has-text("Emitir NFS-e"), a:has-text("Emitir NFS-e")').count();
+      const aindaNaTelaDeEmissao = await page.locator('#btnProsseguir').count();
       if (aindaNaTelaDeEmissao > 0) {
         throw new Error(
           'A tela de emissão continua a mesma após o clique - a NFS-e provavelmente não foi enviada.'
