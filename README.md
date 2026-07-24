@@ -39,8 +39,10 @@ precisar de uma classificação diferente, isso exigiria mudanças no código (`
    - `ALIQUOTA_INTERNACIONAL`: alíquota exibida no resumo para clientes internacionais (a nota em si
      não tem ISSQN, por ser exportação de serviço).
 4. Copie `clientes.example.json` para `clientes.json` e cadastre seus clientes recorrentes.
-   - Nacional: só é preciso `cpfCnpj`, `nome` e `"tipo": "nacional"` — o site preenche nome e
-     endereço automaticamente a partir do CNPJ.
+   - Nacional (pessoa jurídica): só é preciso `cpfCnpj`, `nome` e `"tipo": "nacional"` — o site
+     preenche nome e endereço automaticamente a partir do CNPJ.
+   - Nacional (pessoa física): mesma coisa, com `"tipo": "nacional_pf"` e `cpfCnpj` sendo um CPF —
+     o único ponto que muda na nota é que não há retenção de PIS/COFINS/CSLL.
    - Internacional: `"tipo": "internacional"` e um objeto `endereco` com `logradouro`, `numero`,
      `complemento`, `bairro`, `cidade`, `codigoPostal`, `estadoProvincia` e `pais` (nome do país
      exatamente como aparece no dropdown do portal, ex: `"Estados Unidos"`).
