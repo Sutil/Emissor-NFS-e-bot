@@ -27,6 +27,9 @@ async function main() {
   const servico = Classe.montarServico({ config, valor, valorEstrangeiro, moeda, invoice });
   const emissao = criarEmitir({ config, cliente, servico });
 
+  // Visivel (nao headless) de proposito: facilita acompanhar e depurar o fluxo
+  // enquanto ainda estamos validando-o ao vivo. Trocar para true quando o fluxo
+  // estiver estavel e for rodar sem supervisao.
   const browser = await chromium.launch({ headless: false });
 
   try {
