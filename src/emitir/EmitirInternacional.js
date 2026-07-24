@@ -20,11 +20,21 @@ const {
 // bens. Ver docs/superpowers/plans para o contexto da decisão.
 const TOMADOR_MOTIVO_NIF = 'Não exigência do NIF';
 const EXPORTACAO_MOTIVO_NAO_TRIBUTACAO = 'Exportação de Serviço';
+// Suposição fixa de conteúdo de negócio: todo cliente internacional é hoje
+// faturado como exportação de consultoria em TI sob este código NBS. Não é
+// derivado de `cliente`/`servico` - se um cliente com outro tipo de serviço
+// exportado for adicionado, este valor precisa ser revisado/parametrizado.
 const EXPORTACAO_CODIGO_NBS = 'Serviços de consultoria em tecnologia da informação (TI)';
+// Confirmado ao vivo contra o dropdown real do portal. Outra opção
+// plausível ("Transfronteiriço") foi tentada primeiro e se mostrou incorreta.
 const EXPORTACAO_MODO_PRESTACAO = 'Consumo no Exterior';
 const EXPORTACAO_VINCULO_PRESTACAO = 'Sem vínculo';
 const EXPORTACAO_MECANISMO_APOIO = 'Nenhum';
 const EXPORTACAO_MOVIMENTACAO_BENS = 'Não';
+// Exportação de serviço para o exterior é isenta de PIS/COFINS, por isso
+// difere do valor do fluxo nacional ('Operação Tributável com Alíquota
+// Básica') e por isso os campos de alíquota PIS/COFINS e IRRF/CSLL são
+// pulados inteiramente em preencherTributacao para esta classe.
 const TRIBUTACAO_SITUACAO = 'Operação sem Incidência da Contribuição';
 const TRIBUTACAO_TIPO_RETENCAO = 'PIS/COFINS/CSLL Não Retidos';
 
