@@ -7,7 +7,12 @@ const REQUIRED_ENV_VARS = [
   'MUNICIPIO_PRESTACAO_NOME',
   'CODIGO_TRIBUTACAO_BUSCA',
   'CODIGO_TRIBUTACAO_NOME',
+  'CODIGO_TRIBUTACAO_BUSCA_INTERNACIONAL',
+  'CODIGO_TRIBUTACAO_NOME_INTERNACIONAL',
+  'CODIGO_COMPLEMENTAR_MUNICIPAL_BUSCA_INTERNACIONAL',
+  'CODIGO_COMPLEMENTAR_MUNICIPAL_NOME_INTERNACIONAL',
   'SERVICO_DESCRICAO',
+  'SERVICO_DESCRICAO_INTERNACIONAL',
   'PIS_ALIQUOTA',
   'COFINS_ALIQUOTA',
   'IRRF_PERCENTUAL',
@@ -51,7 +56,12 @@ function loadEnvConfig(env = process.env) {
     municipioPrestacaoNome: env.MUNICIPIO_PRESTACAO_NOME,
     codigoTributacaoBusca: env.CODIGO_TRIBUTACAO_BUSCA,
     codigoTributacaoNome: env.CODIGO_TRIBUTACAO_NOME,
+    codigoTributacaoBuscaInternacional: env.CODIGO_TRIBUTACAO_BUSCA_INTERNACIONAL,
+    codigoTributacaoNomeInternacional: env.CODIGO_TRIBUTACAO_NOME_INTERNACIONAL,
+    codigoComplementarMunicipalBuscaInternacional: env.CODIGO_COMPLEMENTAR_MUNICIPAL_BUSCA_INTERNACIONAL,
+    codigoComplementarMunicipalNomeInternacional: env.CODIGO_COMPLEMENTAR_MUNICIPAL_NOME_INTERNACIONAL,
     servicoDescricao: env.SERVICO_DESCRICAO,
+    servicoDescricaoInternacional: env.SERVICO_DESCRICAO_INTERNACIONAL,
     pisAliquota: numeros.PIS_ALIQUOTA,
     cofinsAliquota: numeros.COFINS_ALIQUOTA,
     irrfPercentual: numeros.IRRF_PERCENTUAL,
@@ -75,8 +85,8 @@ function loadClientes(filePath) {
     throw new Error(`Arquivo de clientes com JSON inválido (${filePath}): ${err.message}`);
   }
   for (const [id, cliente] of Object.entries(data)) {
-    if (!['nacional', 'internacional'].includes(cliente.tipo)) {
-      throw new Error(`Cliente "${id}" tem tipo inválido: "${cliente.tipo}" (use "nacional" ou "internacional")`);
+    if (!['nacional', 'nacional_pf', 'internacional'].includes(cliente.tipo)) {
+      throw new Error(`Cliente "${id}" tem tipo inválido: "${cliente.tipo}" (use "nacional", "nacional_pf" ou "internacional")`);
     }
     if (!cliente.cpfCnpj || !cliente.nome) {
       throw new Error(`Cliente "${id}" está sem cpfCnpj ou nome`);

@@ -13,7 +13,12 @@ function validEnv(overrides = {}) {
     MUNICIPIO_PRESTACAO_NOME: 'Maringá/PR',
     CODIGO_TRIBUTACAO_BUSCA: '01.03.01',
     CODIGO_TRIBUTACAO_NOME: '01.03.01 - Processamento de dados',
+    CODIGO_TRIBUTACAO_BUSCA_INTERNACIONAL: '01.01.01',
+    CODIGO_TRIBUTACAO_NOME_INTERNACIONAL: '01.01.01 - Análise e desenvolvimento de sistemas',
+    CODIGO_COMPLEMENTAR_MUNICIPAL_BUSCA_INTERNACIONAL: '01.01.01.002',
+    CODIGO_COMPLEMENTAR_MUNICIPAL_NOME_INTERNACIONAL: '01.01.01.002 - Desenvolvimento de sistemas',
     SERVICO_DESCRICAO: 'Referente ao mês de {MES} de {ANO}.',
+    SERVICO_DESCRICAO_INTERNACIONAL: 'Serviço prestado ao exterior conforme contrato. Emissão referente ao invoice {INVOICE}.',
     PIS_ALIQUOTA: '0.65',
     COFINS_ALIQUOTA: '3.00',
     IRRF_PERCENTUAL: '1.5',
@@ -48,7 +53,7 @@ test('loadEnvConfig returns parsed config when all vars present', () => {
 test('loadEnvConfig throws listing missing vars', () => {
   assert.throws(
     () => loadEnvConfig({ NFSE_LOGIN: '123' }),
-    /NFSE_SENHA.*MUNICIPIO_PRESTACAO_BUSCA.*MUNICIPIO_PRESTACAO_NOME.*CODIGO_TRIBUTACAO_BUSCA.*CODIGO_TRIBUTACAO_NOME.*SERVICO_DESCRICAO.*PIS_ALIQUOTA.*COFINS_ALIQUOTA.*IRRF_PERCENTUAL.*CONTRIBUICOES_SOCIAIS_PERCENTUAL.*TRIBUTOS_APROX_FEDERAL.*TRIBUTOS_APROX_ESTADUAL.*TRIBUTOS_APROX_MUNICIPAL.*ALIQUOTA_INTERNACIONAL/s
+    /NFSE_SENHA.*MUNICIPIO_PRESTACAO_BUSCA.*MUNICIPIO_PRESTACAO_NOME.*CODIGO_TRIBUTACAO_BUSCA.*CODIGO_TRIBUTACAO_NOME.*CODIGO_TRIBUTACAO_BUSCA_INTERNACIONAL.*CODIGO_TRIBUTACAO_NOME_INTERNACIONAL.*CODIGO_COMPLEMENTAR_MUNICIPAL_BUSCA_INTERNACIONAL.*CODIGO_COMPLEMENTAR_MUNICIPAL_NOME_INTERNACIONAL.*SERVICO_DESCRICAO.*SERVICO_DESCRICAO_INTERNACIONAL.*PIS_ALIQUOTA.*COFINS_ALIQUOTA.*IRRF_PERCENTUAL.*CONTRIBUICOES_SOCIAIS_PERCENTUAL.*TRIBUTOS_APROX_FEDERAL.*TRIBUTOS_APROX_ESTADUAL.*TRIBUTOS_APROX_MUNICIPAL.*ALIQUOTA_INTERNACIONAL/s
   );
 });
 
@@ -113,6 +118,15 @@ test('loadClientes throws for invalid tipo', () => {
     acme: { cpfCnpj: '123', nome: 'Acme', tipo: 'estrangeiro' },
   }));
   assert.throws(() => loadClientes(file), /tipo inválido/);
+  fs.unlinkSync(file);
+});
+
+test('loadClientes aceita tipo nacional_pf', () => {
+  const file = writeTempJson(JSON.stringify({
+    fulano: { cpfCnpj: '123.456.789-00', nome: 'Fulano de Tal', tipo: 'nacional_pf' },
+  }));
+  const clientes = loadClientes(file);
+  assert.equal(clientes.fulano.tipo, 'nacional_pf');
   fs.unlinkSync(file);
 });
 
