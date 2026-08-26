@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "Debug emitir.js",
+      "program": "${workspaceFolder}/emitir.js",
+      // "args": ["--cliente", "fsl", "--valor", "16789.09", "--valor-estrangeiro", "3257.11", "--moeda", "840", "--invoice", "INV-ndde8jn-2026-13"],
+      "args": ["--cliente", "lino", "--valor", "39.90"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}

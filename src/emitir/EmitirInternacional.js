@@ -68,7 +68,11 @@ class EmitirInternacional extends Emitir {
   async preencherTomador(page) {
     const { cliente } = this;
     await page.goto(EMISSAO_COMPLETA_URL);
+
     await page.waitForLoadState('networkidle');
+    
+    await marcarRadio(page, 'PreencherInfoIBSCBS', '0');
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
 
     await page.fill('#DataCompetencia', hojeFormatado());
     await page.locator('#DataCompetencia').blur();
