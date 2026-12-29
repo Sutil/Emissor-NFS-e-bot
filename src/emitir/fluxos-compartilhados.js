@@ -45,11 +45,17 @@ async function preencherTomadorNacional(page, cliente) {
   await page.goto(EMISSAO_COMPLETA_URL);
   await page.waitForLoadState('networkidle');
 
-  await marcarRadio(page, 'PreencherInfoIBSCBS', '0');
-  await page.waitForTimeout(AGUARDA_RADIO_MS);
-
   await page.fill('#DataCompetencia', hojeFormatado());
   await page.locator('#DataCompetencia').blur();
+  await page.waitForTimeout(AGUARDA_RADIO_MS);
+
+  // O portal só exibe esta pergunta depois da data de competência preenchida.
+  await marcarRadio(page, 'PreencherInfoIBSCBS', '1');
+  await page.waitForTimeout(AGUARDA_RADIO_MS);
+
+  // Quem emite é sempre o prestador. Sem isso os campos do tomador ficam desabilitados.
+  await marcarRadio(page, 'TipoEmitente', '1');
+  await page.waitForTimeout(AGUARDA_RADIO_MS);
 
   await marcarRadio(page, 'Tomador.LocalDomicilio', '1');
   await page.waitForTimeout(AGUARDA_RADIO_MS);
@@ -63,6 +69,24 @@ async function preencherTomadorNacional(page, cliente) {
       `Tomador não encontrado para o documento "${cliente.cpfCnpj}" - o site não retornou nome/endereço automaticamente.`
     );
   }
+
+  // Para PF (e alguns PJ), o lookup automático não retorna o endereço - é
+  // preciso marcar "Informar endereço" e preencher CEP/Número manualmente.
+  // Opcional: só roda se o cliente tiver esse dado em clientes.json.
+  if (cliente.endereco) {
+    await page.locator('label:has(input[name="Tomador.InformarEndereco"])').first().click();
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
+    await page.fill('input[name="Tomador.EnderecoNacional.CEP"]', cliente.endereco.cep);
+    await page.locator('input[name="Tomador.EnderecoNacional.CEP"]').blur();
+    await page.waitForTimeout(AGUARDA_LOOKUP_CNPJ_MS);
+    await page.fill('input[name="Tomador.EnderecoNacional.Numero"]', cliente.endereco.numero);
+  }
+
+  await marcarRadio(page, 'EhCompraGovernamental', '0');
+  await page.waitForTimeout(AGUARDA_RADIO_MS);
+
+  await marcarRadio(page, 'DestinatarioEhOAdquirente', '1');
+  await page.waitForTimeout(AGUARDA_RADIO_MS);
 
   await avancar(page, 'Etapa Pessoas');
 }
@@ -87,7 +111,25 @@ async function preencherServicoNacional(page, config, servico) {
   );
   await page.waitForTimeout(AGUARDA_WIDGET_MS);
 
+  await selecionarChosen(page, 'ServicoPrestado_CodigoComplementarMunicipal', config.codigoComplementarMunicipalNome);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
+
   await marcarRadio(page, 'ServicoPrestado.HaExportacaoImunidadeNaoIncidencia', '0');
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
+
+  await selecionarChosen(page, 'ServicoPrestado_CodigoNBS', config.codigoNbsNome);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
+
+  // Situação e classificação ficam nesta etapa; o indicador de operação só
+  // é liberado pelo portal depois delas.
+  await selecionarChosen(page, 'ServicoPrestado_CodigoSituacaoTributaria', config.codigoSituacaoTributariaNome);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
+
+  await selecionarChosen(page, 'ServicoPrestado_CodigoClassificacaoTributaria', config.codigoClassificacaoTributariaNome);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
+
+  await selecionarChosen(page, 'ServicoPrestado_CodigoIndOp', config.codigoIndOpNome);
+  await page.waitForTimeout(AGUARDA_WIDGET_MS);
 
   await page.fill('#ServicoPrestado_Descricao', servico.descricao);
   await page.locator('#ServicoPrestado_Descricao').blur();

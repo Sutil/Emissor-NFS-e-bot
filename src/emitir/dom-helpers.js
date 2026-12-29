@@ -28,10 +28,21 @@ function paraMoeda(valor) {
 // vivo em varias execucoes; se o site passar a usar essas classes para outro
 // tipo de aviso permanente, isso passaria a bloquear o fluxo incorretamente.
 async function lerErrosValidacao(page) {
-  return page.$$eval(
-    '.field-validation-error, .alert-danger, .text-danger',
-    (els) => els.map((e) => e.textContent.trim()).filter(Boolean)
-  );
+  try {
+    return await page.$$eval(
+      '.field-validation-error, .alert-danger, .text-danger',
+      (els) => els.map((e) => e.textContent.trim()).filter(Boolean)
+    );
+  } catch (err) {
+    // Se a pagina estava navegando exatamente nesse instante (ex: o clique em
+    // "Avançar" de fato funcionou e a proxima etapa ja estava carregando), o
+    // contexto JS e destruido e o $$eval falha - isso significa sucesso, nao
+    // erro de validacao, entao trata como "sem erros".
+    if (err.message.includes('Execution context was destroyed')) {
+      return [];
+    }
+    throw err;
+  }
 }
 
 // Widget "Select2": input real fica com display:none, um <span class="select2-container">
@@ -47,7 +58,21 @@ async function selecionarSelect2(page, selectId, textoBusca, textoOpcao) {
   if ((await opcao.count()) === 0) {
     throw new Error(`Nenhuma opção encontrada em #${selectId} buscando "${textoBusca}" (esperado: "${textoOpcao}")`);
   }
-  await opcao.first().click({ timeout: 5000 });
+  try {
+    await opcao.first().click({ timeout: 5000 });
+  } catch (err) {
+    // Quando o campo já vem preenchido com esse mesmo valor (ex: rascunho
+    // retomado), a opção já está com aria-selected="true" antes do clique e o
+    // Select2 não fecha o dropdown normalmente - o clique trava até o timeout.
+    // Confirma pelo <select> real (mais estável que reconsultar a opção do
+    // dropdown, que a essa altura pode já ter sido desmontada/re-renderizada)
+    // se o valor desejado já está aplicado; se sim, só fecha o dropdown.
+    const valorAtual = await page.locator(`#${selectId}`).locator('option:checked').textContent().catch(() => null);
+    if (!valorAtual || !valorAtual.includes(textoOpcao)) {
+      throw err;
+    }
+    await page.keyboard.press('Escape');
+  }
 }
 
 // Widget "Chosen" (jQuery Chosen): mesma ideia do Select2, mas classes diferentes

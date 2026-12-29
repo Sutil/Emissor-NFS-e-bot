@@ -38,7 +38,7 @@ function parseCliArgs(argv) {
 
   if (values.moeda !== undefined && !/^\d{3}$/.test(values.moeda)) {
     throw new Error(
-      `--moeda inválida: "${values.moeda}". Use o código numérico ISO 4217 com 3 dígitos, ex: 840 para USD`
+      `--moeda inválida: "${values.moeda}". Use o código do Banco Central com 3 dígitos, ex: 220 para USD`
     );
   }
 

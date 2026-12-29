@@ -6,10 +6,10 @@ async function login(page, { login, senha }) {
   await page.fill('#Senha', senha);
   await page.click('button:has-text("Entrar")');
   try {
-    await page.waitForURL((url) => !url.toString().includes('/Login'), { timeout: 15000 });
+    await page.waitForURL((url) => !url.toString().includes('/Login'), { timeout: 30000 });
   } catch (err) {
     throw new Error(
-      'Login falhou: a página continuou em /Login após 15s. Verifique NFSE_LOGIN e NFSE_SENHA no .env.'
+      'Login falhou: a página continuou em /Login após 30s. Verifique NFSE_LOGIN e NFSE_SENHA no .env.'
     );
   }
 }

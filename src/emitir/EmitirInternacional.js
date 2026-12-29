@@ -20,11 +20,6 @@ const {
 // bens. Ver docs/superpowers/plans para o contexto da decisão.
 const TOMADOR_MOTIVO_NIF = 'Não exigência do NIF';
 const EXPORTACAO_MOTIVO_NAO_TRIBUTACAO = 'Exportação de Serviço';
-// Suposição fixa de conteúdo de negócio: todo cliente internacional é hoje
-// faturado como exportação de consultoria em TI sob este código NBS. Não é
-// derivado de `cliente`/`servico` - se um cliente com outro tipo de serviço
-// exportado for adicionado, este valor precisa ser revisado/parametrizado.
-const EXPORTACAO_CODIGO_NBS = 'Serviços de consultoria em tecnologia da informação (TI)';
 // Confirmado ao vivo contra o dropdown real do portal. Outra opção
 // plausível ("Transfronteiriço") foi tentada primeiro e se mostrou incorreta.
 const EXPORTACAO_MODO_PRESTACAO = 'Consumo no Exterior';
@@ -71,11 +66,17 @@ class EmitirInternacional extends Emitir {
 
     await page.waitForLoadState('networkidle');
     
-    await marcarRadio(page, 'PreencherInfoIBSCBS', '0');
-    await page.waitForTimeout(AGUARDA_RADIO_MS);
-
     await page.fill('#DataCompetencia', hojeFormatado());
     await page.locator('#DataCompetencia').blur();
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
+
+    // O portal só exibe esta pergunta depois da data de competência preenchida.
+    await marcarRadio(page, 'PreencherInfoIBSCBS', '1');
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
+
+    // Quem emite é sempre o prestador. Sem isso os campos do tomador ficam desabilitados.
+    await marcarRadio(page, 'TipoEmitente', '1');
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
 
     await marcarRadio(page, 'Tomador.LocalDomicilio', '2');
     await page.waitForTimeout(AGUARDA_RADIO_MS);
@@ -92,6 +93,12 @@ class EmitirInternacional extends Emitir {
       await locator.fill(valor ?? '');
     }
     await selecionarChosen(page, 'Tomador_EnderecoExterior_CodigoPais', cliente.endereco.pais);
+
+    await marcarRadio(page, 'EhCompraGovernamental', '0');
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
+
+    await marcarRadio(page, 'DestinatarioEhOAdquirente', '1');
+    await page.waitForTimeout(AGUARDA_RADIO_MS);
 
     await avancar(page, 'Etapa Pessoas');
   }
@@ -129,15 +136,33 @@ class EmitirInternacional extends Emitir {
     await page.waitForTimeout(AGUARDA_MOTIVO_NAO_TRIBUTACAO_MS);
 
     await selecionarChosen(page, 'ServicoPrestado_CodigoPaisResultado', cliente.endereco.pais);
-    await selecionarChosen(page, 'ServicoPrestado_CodigoNBS', EXPORTACAO_CODIGO_NBS);
+    await selecionarChosen(page, 'ServicoPrestado_CodigoNBS', config.codigoNbsNome);
+    // Situação e classificação ficam nesta etapa; o indicador de operação só
+    // é liberado pelo portal depois delas.
+    await selecionarChosen(page, 'ServicoPrestado_CodigoSituacaoTributaria', config.codigoSituacaoTributariaNomeInternacional);
+    await page.waitForTimeout(AGUARDA_WIDGET_MS);
+
+    await selecionarChosen(page, 'ServicoPrestado_CodigoClassificacaoTributaria', config.codigoClassificacaoTributariaNomeInternacional);
+    await page.waitForTimeout(AGUARDA_WIDGET_MS);
+
+    // Na exportação o portal costuma deixar este campo desabilitado (opcional).
+    const indOp = page.locator('#ServicoPrestado_CodigoIndOp_chosen');
+    if (!(await indOp.getAttribute('class')).includes('chosen-disabled')) {
+      await selecionarChosen(page, 'ServicoPrestado_CodigoIndOp', config.codigoIndOpNomeInternacional);
+    }
 
     await page.fill('#ServicoPrestado_Descricao', servico.descricao);
     await page.locator('#ServicoPrestado_Descricao').blur();
 
     await selecionarChosen(page, 'ComercioExterior_ModoPrestacao', EXPORTACAO_MODO_PRESTACAO);
     await selecionarChosen(page, 'ComercioExterior_VinculoPrestacao', EXPORTACAO_VINCULO_PRESTACAO);
-    await page.fill('#ComercioExterior_TipoMoeda', servico.moeda);
-    await page.fill('#ComercioExterior_ValorServicoMoedaEstrangeira', paraMoeda(servico.valorEstrangeiro));
+    // A lista de moedas usa o código do Banco Central (ex: 220 = USD), não o ISO 4217.
+    const moeda = page.locator(`#ComercioExterior_TipoMoeda option[value="${servico.moeda}"]`);
+    if ((await moeda.count()) === 0) {
+      throw new Error(`Moeda "${servico.moeda}" não existe no portal. Use o código do Banco Central, ex: 220 para USD, 978 para EUR`);
+    }
+    await selecionarChosen(page, 'ComercioExterior_TipoMoeda', (await moeda.textContent()).trim());
+    await page.fill('#ComercioExterior_ValorTotalFatura', paraMoeda(servico.valorEstrangeiro));
     await selecionarChosen(page, 'ComercioExterior_MecanismoApoioPrestador', EXPORTACAO_MECANISMO_APOIO);
     await selecionarChosen(page, 'ComercioExterior_MecanismoApoioTomador', EXPORTACAO_MECANISMO_APOIO);
     await selecionarChosen(page, 'ComercioExterior_MovimentacaoTempBens', EXPORTACAO_MOVIMENTACAO_BENS);

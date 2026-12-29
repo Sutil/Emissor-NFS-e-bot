@@ -66,12 +66,12 @@ node emitir.js --cliente acme --valor 1500.00
 ```
 
 Para clientes internacionais, também informe `--valor-estrangeiro` (valor na moeda do tomador),
-`--moeda` (código numérico ISO 4217, ex: `840` para USD, `978` para EUR) e `--invoice` (número do
+`--moeda` (código do Banco Central, ex: `220` para USD, `978` para EUR) e `--invoice` (número do
 invoice do contrato, usado na descrição do serviço: *"Serviço prestado ao exterior conforme
 contrato. Emissão referente ao invoice \<invoice\>"*):
 
 ```
-node emitir.js --cliente acme-intl --valor 1500.00 --valor-estrangeiro 300.00 --moeda 840 --invoice INV-2026-001
+node emitir.js --cliente acme-intl --valor 1500.00 --valor-estrangeiro 300.00 --moeda 220 --invoice INV-2026-001
 ```
 
 O bot loga sozinho, preenche as três etapas do formulário e, antes de emitir, mostra um resumo no

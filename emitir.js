@@ -20,7 +20,7 @@ async function main() {
   const cliente = getCliente(clientes, clienteId);
   if (cliente.tipo === 'internacional' && (valorEstrangeiro === undefined || !moeda || !invoice)) {
     throw new Error(
-      'Cliente internacional requer --valor-estrangeiro, --moeda e --invoice (ex: --valor-estrangeiro 100.00 --moeda 840 --invoice INV-2026-001)'
+      'Cliente internacional requer --valor-estrangeiro, --moeda e --invoice (ex: --valor-estrangeiro 100.00 --moeda 220 --invoice INV-2026-001)'
     );
   }
   const Classe = resolverClasse(cliente.tipo);
